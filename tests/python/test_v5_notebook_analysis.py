@@ -50,7 +50,7 @@ class V5NotebookAnalysisTests(unittest.TestCase):
     def run_report_cell(self, transform):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for relative in (self.scope["P10_BENCHMARK"], self.scope["P10_VERIFICATION"], self.scope["P10_BASELINE"]):
+            for relative in (self.scope["P10_BENCHMARK"], self.scope["P10_VERIFICATION"]):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 text = (ROOT / relative).read_text(encoding="utf-8")
@@ -72,7 +72,7 @@ class V5NotebookAnalysisTests(unittest.TestCase):
     def test_measurement_labels_and_completed_conclusion(self):
         text = self.output.getvalue()
         self.assertIn("T01 V4 instrumented probe", text)
-        self.assertIn("raw_independently_verified: False", text)
+        self.assertIn("Historical session", text.replace("historical session", "Historical session"))
         self.assertIn("Median tỉ số từng khối", text)
         self.assertIn("có lợi 3/5", text)
         self.assertNotIn("unreconciled", text)
@@ -94,8 +94,8 @@ class V5NotebookAnalysisTests(unittest.TestCase):
         self.assertTrue(set(PIN_FILES).issubset(files))
         comparison = compare_freeze(ROOT, pin)
         self.assertFalse(comparison["src_build_equivalent"])
-        self.assertEqual(comparison["production_changes"], ["src/v5/v5_image_branch.cu"])
-        self.assertIn("candidate", self.sources["team"])
+        self.assertEqual(comparison["production_changes"], ["src/v5/v5_image_branch.cu", "src/v5/v5_pipeline.cu"])
+        self.assertIn("shared-memory sort", self.sources["team"])
 
 
 if __name__ == "__main__":

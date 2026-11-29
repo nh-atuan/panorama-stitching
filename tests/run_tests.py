@@ -248,6 +248,7 @@ PYTHON_SUITES = [
     "test_verify_v3_cli.py",
     "test_verify_v4_cli.py",
     "test_final_notebook.py",
+    "test_final_notebook_revision.py",
     "test_notebook_audit.py",
     "test_notebook_preflight.py",
     "test_notebook_source.py",

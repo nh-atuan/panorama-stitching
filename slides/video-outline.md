@@ -53,7 +53,7 @@ Kịch bản phân cảnh chi tiết (cue sheet) cho video thuyết trình chín
 | 21:40 – 23:00 | Slide 25 (V5 hai nhánh) | Giải thích pre-S4 không lớn nhất nhưng có chi phí đã đo và A/B độc lập; tỷ trọng 21,44% thuộc probe T01. Chỉ prefix/suffix, ready, join trước S4; phân biệt đối chứng Dual/Seq với thay đổi sort. Sơ đồ không phải timeline đo. |
 | 23:00 – 24:30 | Slide 26–28 (Bài học, kiểm chứng và kết) | Giải thích Amdahl, phạm vi counter và Total; đi theo status → H → canvas/offset → RGB. Nêu giới hạn homography và evidence đúng source. Kết trên slide 28. |
 
-Lời nói chốt của Chương, cue theo từng slide và cách đọc thuật ngữ: [video-chuong-script.md](video-chuong-script.md). Slide 21–27 đã đổi từ bullet dài sang sơ đồ; tổng deck vẫn 28 slide. Mốc thời gian là mục tiêu tập nói, cần bấm giờ khi thu thử.
+Slide 21–27 đã đổi từ bullet dài sang sơ đồ; tổng deck vẫn 28 slide. Mốc thời gian là mục tiêu tập nói, cần bấm giờ khi thu thử.
 
 ## 3. Danh mục tư liệu chuẩn bị trước khi quay
 

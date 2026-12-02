@@ -604,7 +604,7 @@ Trạng thái: **Xong** (02/12).
 
 Hạn của giai đoạn: **05/12 (Thứ 7)**.
 
-Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực tiếp trước giảng viên (**10 phút thuyết trình slide + 5 phút vấn đáp**). Bộ slide dùng quay video ở P12 được thiết kế cho thời lượng trên 20 phút, nên từng thành viên **bắt buộc phải rút gọn lại** cả nội dung slide (cắt bớt trang hoặc cô đọng ý chính) lẫn bài nói thuộc phần mình để toàn bộ 4 phần khớp gọn trong khung 10 phút.
+Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực tiếp trước giảng viên (**10 phút thuyết trình slide + 5 phút vấn đáp**), bám sát đúng cấu trúc 3 phần của bộ slide Beamer hiện có (trong đó Phần 2 tách đôi tự nhiên: Thành trình bày nửa đầu về kiểm chứng & kết quả ảnh ghép, Đế trình bày nửa sau về hiệu năng & profiling). Bộ slide dùng quay video ở P12 được thiết kế cho thời lượng trên 20 phút, nên từng thành viên **bắt buộc phải rút gọn lại** cả nội dung slide (cắt bớt trang hoặc cô đọng ý chính) lẫn bài nói thuộc phần mình để toàn bộ bài trình bày khớp gọn trong khung 10 phút.
 
 <table>
   <thead>
@@ -624,14 +624,14 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
       <td>P14-T01</td>
       <td>Chốt bản slide rút gọn 10 phút, họp tổng duyệt thử (dry run) và chuẩn bị phản biện chéo</td>
       <td>P14-T02, P14-T03, P14-T04, P14-T05</td>
-      <td>Bản PDF slide rút gọn biên dịch sạch; chạy thử khớp tổng thời lượng 10 phút thuyết trình liên mạch cho cả 4 phần và chuẩn bị xong bộ câu hỏi, phân vai trả lời cho 5 phút vấn đáp</td>
+      <td>Bản PDF slide rút gọn biên dịch sạch theo cấu trúc 3 phần; chạy thử khớp tổng thời lượng 10 phút thuyết trình liên mạch cho cả 4 lượt trình bày và chuẩn bị xong bộ câu hỏi, phân vai trả lời cho 5 phút vấn đáp</td>
       <td>Chưa làm</td>
       <td></td>
     </tr>
     <tr>
       <td>Tuấn</td>
       <td>P14-T02</td>
-      <td>Rút gọn slide và bài nói Phần 1 — <em>Tổng quan bài toán và hướng tiếp cận</em> (~2 phút)</td>
+      <td>Rút gọn slide và bài nói <strong>Phần 1 — Tổng quan bài toán và hướng tiếp cận</strong> (~2 phút)</td>
       <td></td>
       <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~2 phút: cô đọng mở đầu, bài toán ghép ảnh panorama, pipeline 6 stage và lộ trình V0–V5; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
       <td>Chưa làm</td>
@@ -640,25 +640,25 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
     <tr>
       <td>Thành</td>
       <td>P14-T03</td>
-      <td>Rút gọn slide và bài nói Phần 2 — <em>Kiểm chứng độ chính xác, kết quả ảnh ghép và ca thất bại</em> (~2 phút)</td>
+      <td>Rút gọn slide và bài nói <strong>đầu Phần 2 — Kiểm chứng và kết quả ảnh ghép</strong> (~2 phút)</td>
       <td></td>
-      <td>Bắt buộc rút gọn xuống đúng khung ~2 phút: cô đọng kiểm chứng synthetic/dataset, an toàn bộ nhớ (<code>compute-sanitizer</code>), ảnh ghép đạt chuẩn và phân tích ca thất bại <code>de-challenge1</code> (không chạy live demo dài như video); cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
+      <td>Tận dụng và rút gọn các slide sẵn có ở đầu Phần 2 xuống đúng khung ~2 phút: kiểm chứng độ chính xác &amp; an toàn bộ nhớ (<code>compute-sanitizer</code>), kết quả ảnh ghép trên bộ ảnh chuẩn và phân tích ca thất bại trên cặp khó <code>de-challenge1</code>; luyện nói khớp giờ</td>
       <td>Chưa làm</td>
       <td></td>
     </tr>
     <tr>
       <td>Đế</td>
       <td>P14-T04</td>
-      <td>Rút gọn slide và bài nói Phần 3 — <em>Kết quả và phân tích hiệu năng V0–V5</em> (~3 phút)</td>
+      <td>Rút gọn slide và bài nói <strong>sau Phần 2 — Phân tích hiệu năng và profiling V0–V5</strong> (~3 phút)</td>
       <td></td>
-      <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~3 phút: cô đọng môi trường đo Tesla T4, tổng hợp speedup V0–V5, dịch chuyển điểm nghẽn và các bằng chứng profiling Nsight cốt lõi của V4/V5; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
+      <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~3 phút: cô đọng môi trường đo Tesla T4, tổng hợp hiệu năng V0–V5, dịch chuyển điểm nghẽn và các bằng chứng profiling Nsight cốt lõi của V4/V5; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
       <td>Chưa làm</td>
       <td></td>
     </tr>
     <tr>
       <td>Chương</td>
       <td>P14-T05</td>
-      <td>Rút gọn slide và bài nói Phần 4 — <em>Các tối ưu chính và bài học rút ra</em> (~3 phút)</td>
+      <td>Rút gọn slide và bài nói <strong>Phần 3 — Các tối ưu chính và bài học rút ra</strong> (~3 phút)</td>
       <td></td>
       <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~3 phút: cô đọng chu trình APOD, các tối ưu trọng tâm (S5 V2/V3, S6 V4, V5 hai CUDA stream), bài học tối ưu GPU, giới hạn và kết luận; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
       <td>Chưa làm</td>
@@ -697,4 +697,4 @@ Ghi lại các quyết định cả Nhóm đã thống nhất trong quá trình 
 | 20/11 | Chốt lộ trình 4 giai đoạn cuối hoàn thiện bài nộp: P11 (hạn 23/11), P12, P13, P14 (họp thử thuyết trình 10 phút + 5 phút vấn đáp), mốc nộp bài 04/12 |
 | 20/11 | Chốt phân công P11 (6 task) và phân vai P12: P11 gồm Tuấn (codebase, README & regression), Thành (scripts/demo & văn phong notebook), Đế (slide Beamer & số liệu APOD), Chương (nghiệm thu Colab T4 & PDF notebook); P12 quay video: Tuấn (Overview), Thành (Live demo), Đế (Performance), Chương (Optimizations & lessons); Tuấn edit chính ở P13 |
 | 23/11 | Chốt kế hoạch chi tiết P12 (hạn 26/11, Thứ 5): Đế biên dịch lại bản PDF slide và upload lên [Drive nộp source video P12](https://drive.google.com/drive/folders/1jXTXTSCKMdpBjCKTTZO1RJ3P3UOb7wCx?usp=sharing) để cả nhóm dùng chung cho Phần 1, 3, 4; riêng Phần 2 của Thành quay live trên Colab T4 bằng `scripts/live_demo.py`; mỗi thành viên tự chia số clip source, đánh số theo thứ tự và upload vào thư mục mang tên mình trên Drive P12 |
-| 02/12 | Hoàn thành P13 với video YouTube chính thức ([https://youtu.be/aFoBHbDtQTc](https://youtu.be/aFoBHbDtQTc)); chốt kế hoạch chi tiết P14 (ngày duyệt thử dự kiến 05/12, Thứ 7): phân công theo 4 phần nội dung (Tuấn Phần 1 ~2 phút, Thành Phần 2 ~2 phút, Đế Phần 3 ~3 phút, Chương Phần 4 ~3 phút), bắt buộc rút gọn slide và bài nói từ bản video (>20 phút) xuống đúng khung 10 phút thuyết trình + 5 phút vấn đáp |
+| 02/12 | Hoàn thành P13 với video YouTube chính thức ([https://youtu.be/aFoBHbDtQTc](https://youtu.be/aFoBHbDtQTc)); chốt kế hoạch chi tiết P14 (ngày duyệt thử dự kiến 05/12, Thứ 7) bám theo đúng cấu trúc 3 phần của slide: Tuấn (Phần 1 ~2 phút), Thành (đầu Phần 2: kiểm chứng & kết quả ảnh ghép ~2 phút), Đế (sau Phần 2: hiệu năng & profiling ~3 phút), Chương (Phần 3: tối ưu & bài học ~3 phút), bắt buộc rút gọn slide và bài nói từ bản video (>20 phút) xuống đúng khung 10 phút thuyết trình + 5 phút vấn đáp |

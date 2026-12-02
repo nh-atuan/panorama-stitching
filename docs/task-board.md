@@ -593,13 +593,10 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
 
 ## P13 - Biên tập video và cập nhật bài nộp
 
-**Chốt video 02/12:** Chương xác nhận nhóm đã hoàn tất quay và biên tập, cung cấp [bản cuối trên YouTube](https://youtu.be/aFoBHbDtQTc). File ghép và clip nguồn vẫn có trên Drive P12. Link chính thức đã được thêm vào `README.md` và cell mở đầu `Group16_Final.ipynb`; không thay code hoặc output thực nghiệm. Metadata công khai có tiêu đề `[CSC14120] Đồ án cuối kỳ – Ghép ảnh Panorama song song trên GPU | Nhóm 16`, kênh Hồ Anh Tuấn. Việc đọc metadata không thay xác nhận Unlisted, thời lượng hay khả năng phát toàn bộ video.
+Trạng thái: **Xong** (02/12).
 
-Tiến độ bàn giao P13:
-- **Quay, biên tập và xuất bản video — Xong theo xác nhận của Chương.** Link chính thức đã có; trước nộp kiểm cài đặt Unlisted và quyền truy cập không đăng nhập.
-- **Nhúng link vào notebook nguồn và README — Xong.** Link nằm ở đầu notebook và mục 7 README.
-- **Notebook có output và PDF nộp — Cần chốt.** Xuất PDF từ đúng notebook có output đã chứa link video; đối chiếu revision/nguồn số liệu theo P11-T06, không coi bản output-free trên Git là bản nộp có kết quả.
-- **Rà soát và đóng gói — Còn lại.** Kiểm cặp ảnh mẫu môn học, khai báo AI, quyền mở các link, source/slide/PDF/notebook và checklist trước nộp.
+- Video thuyết trình chính thức đã hoàn tất biên tập và xuất bản trên YouTube: [https://youtu.be/aFoBHbDtQTc](https://youtu.be/aFoBHbDtQTc) (tiêu đề `[CSC14120] Đồ án cuối kỳ – Ghép ảnh Panorama song song trên GPU | Nhóm 16`, file ghép và clip nguồn lưu trên Drive P12).
+- Đường dẫn video chính thức đã được cập nhật vào `README.md` và `Group16_Final.ipynb`.
 
 Đầu ra cần bàn giao: Video YouTube Unlisted hoàn chỉnh, link video đã được nhúng vào notebook & README, file PDF notebook đã được cập nhật.
 

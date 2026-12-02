@@ -48,9 +48,12 @@ Kịch bản phân cảnh chi tiết (cue sheet) cho video thuyết trình chín
 
 | Mốc | Slide / Màn hình | Nội dung trình bày |
 |---|---|---|
-| 19:30 – 20:45 | Slide 20–23 (Chuyển mục 3, Chu trình APOD, S5 V2 & V3) | Nhìn lại chu trình APOD (Slide 21) và phân tích sâu bước nhảy lớn nhất ở S5: V2 (Slide 22: Parallel RANSAC + inlier reduction + GPU refit → 6,28× so với V1) và V3 (Slide 23: warp-shuffle MSAC + shared-memory DLT/SVD + batch scheduling → thêm 1,74×). |
-| 20:45 – 22:45 | Slide 24–25 (V4 fusion, V5 dual-stream) | Giải thích thiết kế kernel S6 V4 (Slide 24: 1 thread/pixel, gộp 3 pass thành 1, bảo toàn biên/nội suy/làm tròn, đánh đổi DRAM traffic) và kiến trúc hai stream V5 (Slide 25: `streamA`/`streamB`, lập lịch prefix/suffix kết hợp bitonic sort trên shared memory ở S2, `cudaStreamWaitEvent`, cờ ablation `--v5-schedule sequential`). |
-| 22:45 – 24:30 | Slide 26–28 (Bài học tối ưu, Kiểm chứng/giới hạn & Tài liệu tham khảo) | Tổng kết bài học tối ưu trên GPU (Slide 26: Amdahl, NCU counter, giới hạn SM/VRAM của dual-stream) và bài học kiểm chứng, giới hạn homography 2D cùng khả năng tái lập từ `Group16_Final.ipynb` (Slide 27–28). Chào kết. |
+| 19:30 – 20:35 | Slide 20–23 (Chuyển mục, APOD, S5 V2/V3) | Đi theo vòng APOD, sơ đồ giả thuyết song song và ba nhóm cải tiến V3; giải thích lựa chọn thay vì đọc lại bảng số đo của Đế. |
+| 20:35 – 21:40 | Slide 24 (S6 V4) | Chỉ sơ đồ ba thao tác → một lượt kết xuất và bảng bốn trường hợp nguồn hợp lệ. Giữ inverse warp, bilinear, average 50/50 và làm tròn; pixel đen vẫn là dữ liệu. Ít pass không chứng minh DRAM toàn S6 giảm. |
+| 21:40 – 23:00 | Slide 25 (V5 hai nhánh) | Giải thích pre-S4 không lớn nhất nhưng có chi phí đã đo và A/B độc lập; tỷ trọng 21,44% thuộc probe T01. Chỉ prefix/suffix, ready, join trước S4; phân biệt đối chứng Dual/Seq với thay đổi sort. Sơ đồ không phải timeline đo. |
+| 23:00 – 24:30 | Slide 26–28 (Bài học, kiểm chứng và kết) | Giải thích Amdahl, phạm vi counter và Total; đi theo status → H → canvas/offset → RGB. Nêu giới hạn homography và evidence đúng source. Kết trên slide 28. |
+
+Lời nói chốt của Chương, cue theo từng slide và cách đọc thuật ngữ: [video-chuong-script.md](video-chuong-script.md). Slide 21–27 đã đổi từ bullet dài sang sơ đồ; tổng deck vẫn 28 slide. Mốc thời gian là mục tiêu tập nói, cần bấm giờ khi thu thử.
 
 ## 3. Danh mục tư liệu chuẩn bị trước khi quay
 

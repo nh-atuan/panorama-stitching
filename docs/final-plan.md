@@ -3,7 +3,7 @@
 # Kế hoạch thực hiện bài nộp cuối kỳ CSC14120
 
 **Bài nộp:** Final Submission - Parallel CUDA Versions, Report, Slides and Presentation Video.
-**Hạn:** 04/12 (Thứ 6). Mọi phần việc phải hoàn thành trước ngày này (ngày 03/12 họp tổng duyệt thử thuyết trình).
+**Hạn:** 04/12 (Thứ 6). Mọi phần việc phải hoàn thành trước ngày này (ngày 05/12 họp tổng duyệt thử thuyết trình).
 
 Tài liệu đi kèm:
 
@@ -50,7 +50,7 @@ Phân công theo phiên bản pipeline (mục tiêu tối ưu cụ thể của `
 
 ## 3. Các giai đoạn
 
-Kế hoạch cuối kỳ tiếp tục lập **cuốn chiếu** nối tiếp từ `P5`: chỉ giai đoạn đang mở có danh sách task và hạn chi tiết trong [bảng công việc](task-board.md); các giai đoạn tiếp theo chỉ ghi tên và được lập chi tiết ngay sau khi giai đoạn trước hoàn thành cùng số đo thực tế. Mốc nộp bài chính thức là **04/12 (Thứ 6)** (ngày **03/12 (Thứ 5)** họp tổng duyệt thử thuyết trình).
+Kế hoạch cuối kỳ tiếp tục lập **cuốn chiếu** nối tiếp từ `P5`: chỉ giai đoạn đang mở có danh sách task và hạn chi tiết trong [bảng công việc](task-board.md); các giai đoạn tiếp theo chỉ ghi tên và được lập chi tiết ngay sau khi giai đoạn trước hoàn thành cùng số đo thực tế. Mốc nộp bài chính thức là **04/12 (Thứ 6)** (ngày **05/12 (Thứ 7)** họp tổng duyệt thử thuyết trình).
 
 ```mermaid
 flowchart LR
@@ -75,9 +75,9 @@ flowchart LR
 | P9 | Tối ưu S6 V4 và khung bài nộp | Đã lập, kết thúc 19/11 (Thứ 5) |
 | P10 | Thử nghiệm V5 hai stream và tích hợp kết quả vào bài nộp | Đã lập, hoàn thành 20/11 (Thứ 6). Xem [kết quả](task-board.md#p10---v5-hai-cuda-stream-và-tích-hợp-kết-quả-vào-bài-nộp). |
 | P11 | Chốt tài liệu tĩnh, tái cấu trúc codebase và chuẩn bị demo | Đã lập, kết thúc 23/11 (Thứ 2). Xem [sáu task chi tiết](task-board.md#p11---chốt-tài-liệu-tĩnh-tái-cấu-trúc-codebase-và-chuẩn-bị-demo). |
-| P12 | Quay video thuyết trình | Đang mở, kết thúc 26/11 (Thứ 5). Xem [năm task chi tiết](task-board.md#p12---quay-video-thuyết-trình). |
-| P13 | Biên tập video và cập nhật bài nộp | Lập sau P12, kết thúc 29/11 (Chủ nhật) |
-| P14 | Họp tổng duyệt thử thuyết trình | Lập sau P13, kết thúc 03/12 (Thứ 5) |
+| P12 | Quay video thuyết trình | Đã lập, hoàn thành. Xem [năm task chi tiết](task-board.md#p12---quay-video-thuyết-trình). |
+| P13 | Biên tập video và cập nhật bài nộp | Đã hoàn thành 02/12 (Thứ 4). Xem [kết quả P13](task-board.md#p13---biên-tập-video-và-cập-nhật-bài-nộp). |
+| P14 | Họp tổng duyệt thử thuyết trình | Đang mở, kết thúc 05/12 (Thứ 7). Xem [năm task chi tiết](task-board.md#p14---họp-nhóm-tổng-duyệt-thử-thuyết-trình). |
 
 Kết quả cần có khi kết thúc `P5`:
 

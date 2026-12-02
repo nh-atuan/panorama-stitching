@@ -426,8 +426,8 @@ Giai đoạn P9 kết hợp hai nhánh công việc chạy song song: tối ưu 
 | P10-T03 — Dispatcher hai stream, CLI và timing | **Chương** | C++/CUDA production · Nặng | Cài `v5_pipeline` và `--version 5`. Stream điều phối chờ `doneA` và `doneB`, hợp nhất status/counts, chạy S4–S6 rồi D2H. Có chế độ đối chứng nối tiếp dùng cùng API, workspace, pinned buffers và kernel. Giữ CSV chính tương thích runner, ghi timing từng nhánh và thời gian đến điểm hội tụ. Build `sm_75`, chạy thử cả hai chế độ, kiểm tra đường lỗi và thu hồi tài nguyên. | **22/11 10:00** | Xong | Dispatcher/CLI/timing của Chương đã merge qua PR #48; API T02 hiện có và đã tích hợp. Báo cáo P10-T04/P11-T02 ghi nghiệm thu T4 trên source tương ứng; không còn chờ implementation. Source main mới có thêm kiểm tra host trong API, cần giữ mapping SHA khi nghiệm thu bản nộp. [Bàn giao cập nhật](report/p10-t03-v5-handoff.md). |
 | P10-T04 — Regression, memcheck và evidence V5 | **Tuấn** | Code test và nghiệm thu T4 · Nặng | Mở rộng suite V4 cho hai ảnh khác kích thước, nhánh thiếu feature, lỗi từng nhánh và lặp lại trên cùng workspace. So status → keypoint/descriptor → match → H → canvas/offset → RGB. Chạy 6 synthetic và 12 cấu hình thật theo ngưỡng đã dùng ở V4. Chạy memcheck cho suite và CLI, yêu cầu 0 lỗi, 0 byte rò rỉ. Đăng ký test vào runner, lưu SHA, manifest, bảng parity và log T4. | **22/11 22:00** | Chưa làm | Chuẩn bị suite ngay sau T01. Bàn giao SHA đã nghiệm thu cho Đế trước benchmark chính thức. |
 | P10-T05 — Benchmark, NSYS và quyết định giữ V5 | **Đế** | Thực nghiệm và phân tích · Nặng khi có binary | So V4 production, prototype nối tiếp và prototype hai stream trên 9 ca chuẩn, ghi riêng challenge. Đo V0 cùng phiên để tính speedup V5/V0. Báo V5/V4, `Total_ms`, thời gian đến S4 và peak VRAM. Thu trace NSYS để xác định có overlap hay không và S4 bắt đầu khi nào. Bàn giao CSV, trace và báo cáo APOD có kết luận giữ hoặc dừng V5. | **23/11 22:00** | Xong | 23/11 (Đế): đã chạy chính thức `experiments/Group16_P10_T05_Benchmark_Profiling.ipynb` trên Colab Tesla T4 tại SHA `26c8f24` (1 warm-up + 5 runs): đo đủ V0, V4, V5 `sequential`, V5 `dual` + sidecar Pre-S4, 5 khối luân phiên `site2/large`, đo lại `site3/small` (1,151×) và 9 trace NSYS (`.nsys-rep`/`.sqlite`, Peak VRAM). Kết quả: V5/V0 GM 49,88× (`site2/large` 110,29×), Pre-S4 GM 1,257× (`site2/large` 13,700 → 10,971 ms), Dual/Seq GM 1,036×; NSYS xác nhận overlap thực sự 16,6–24,5% và Peak VRAM +64,30 MiB (0 B rò rỉ); 5 khối luân phiên median 1,067× nhưng chỉ 3/5 khối cùng chiều (< 4/5) → giữ V4 làm production và V5 làm case study. Xem [báo cáo P10-T05](report/p10-t05-v5-apod.md), [apod-log.md](apod-log.md) và gói `results/Group16_P10_T05_Evidence.zip` (SHA-256 `e80a7e9e...`). |
-| P10-T06 — Tích hợp kết quả vào notebook | **Thành** làm cell, **Chương** chốt lời văn | Python và tài liệu · Vừa | Đưa V4 chính thức vào mục 6 ngay. Sau T05, bổ sung kết quả và giới hạn của V5 vào mục 6–7. Ghim `SOURCE_REF` tới SHA đủ helper và pipeline, chạy từ Colab trống, so lời văn với output và ghi nhận tình trạng cặp ảnh mẫu của môn học. | **24/11 20:00** | Chờ review | 24/11: đã đối soát report V5 chính thức và output thật từ Colab T4 `20261123T144350Z-25b763c7`: 20/20 cell, đủ V0–V5. GM mới V4/V0 43,05×, V5/V0 42,02×; tách khỏi lịch sử P10-T05. PDF 59 trang đã kiểm sau khi sửa lỗi QA khoảng trắng tiếng Việt. Không đổi output hoặc source production. [Bàn giao và giới hạn](report/p11-t06-final-acceptance.md). Chờ review/merge [PR #59](https://github.com/nh-atuan/panorama-stitching/pull/59). |
-| P10-T07 — Chốt slide và kịch bản | **Tuấn**, phối hợp **Đế** | Tài liệu · Nhẹ–vừa | Dùng `slides/project.tex`. Tuấn chốt tổng quan, demo, phân vai và kịch bản 20–30 phút. Đế hoàn thiện phần hiệu năng và thêm kết luận V5 sau T05. Build deck Beamer và bàn giao kịch bản đủ để quay. | **24/11 20:00** | Chờ review | 23/11 (Đế): đã hoàn thiện phần hiệu năng V0–V5 và kết luận V5 trong `slides/performance.tex`, `slides/project.tex`, `slides/generated/v5-table.tex`; nâng cấp kịch bản `slides/video-outline.md` (cue sheet 24 phút 30 giây cho 4 thành viên) và `slides/video-performance-notes.md` (7 phút 30 giây phần Đế); biên dịch PDF 16:9 sạch lỗi. Chờ Tuấn rà soát phần tổng quan và chốt. |
+| P10-T06 — Tích hợp kết quả vào notebook | **Thành** làm cell, **Chương** chốt lời văn | Python và tài liệu · Vừa | Đưa V4 chính thức vào mục 6 ngay. Sau T05, bổ sung kết quả và giới hạn của V5 vào mục 6–7. Ghim `SOURCE_REF` tới SHA đủ helper và pipeline, chạy từ Colab trống, so lời văn với output và ghi nhận tình trạng cặp ảnh mẫu của môn học. | **24/11 20:00** | Chờ review | 02/12: [PR #59](https://github.com/nh-atuan/panorama-stitching/pull/59) đã merge 25/11, [PR #63](https://github.com/nh-atuan/panorama-stitching/pull/63) đã merge 29/11. Lượt T4 cũ có 20/20 cell và PDF 59 trang tại source cd5ee9d. Notebook mới có 24 cell code, pin 71e32aa, đã tách evidence 23/11 khỏi bảng slide 25/11 và sửa mô tả sort/scheduler. Chưa có bằng chứng Run all T4 của bản notebook mới hoặc raw evidence 25/11 trong các nguồn đã nhận; còn xác nhận cặp mẫu môn học. [Bàn giao lịch sử](report/p11-t06-final-acceptance.md) · [Rà soát mới](report/final-notebook-review-20261129.md). |
+| P10-T07 — Chốt slide và kịch bản | **Tuấn**, phối hợp **Đế**; **Chương** chốt Phần 4 | Tài liệu · Nhẹ–vừa | Dùng `slides/project.tex`. Tuấn chốt tổng quan, demo, phân vai và kịch bản 20–30 phút. Đế hoàn thiện phần hiệu năng và thêm kết luận V5 sau T05. Build deck Beamer và bàn giao kịch bản đủ để quay. | **24/11 20:00** | Xong | 02/12: các phần Tuấn/Đế đã có trên main; Chương chốt slide 21–27 và script tại commit 615c15a. Build PDFLaTeX hai lượt đạt, deck 28 trang, giữ nội dung slide 1–20 và 28. PDF trong thư mục Drive của Chương có SHA-256 80c48d9a… và khớp toàn bộ nội dung với source chốt. Đã đồng bộ [cue sheet](../slides/video-outline.md), [script Chương](../slides/video-chuong-script.md) và hướng dẫn build. Việc kiểm tra chất lượng clip/video thuộc P12/P13; không nhận bảng slide mới là raw evidence nghiệm thu. |
 
 **Thứ tự nghiệm thu và benchmark.** T01 chốt giao diện để Thành và Chương triển khai T02/T03. Tuấn có thể viết fixture ngay khi có contract và chạy nghiệm thu tích hợp khi nhận SHA từ Chương. Nếu T04 phát hiện lỗi, Thành hoặc Chương sửa phần phụ trách, Tuấn xác nhận lại trên SHA mới rồi Đế mới đo chính thức. Nếu đến hạn chốt vẫn thiếu bằng chứng, nhóm ghi rõ kết quả đã kiểm chứng và dùng V4 cho bài nộp.
 
@@ -496,8 +496,8 @@ Giai đoạn P11 tập trung chốt toàn bộ các tài liệu tĩnh của dự
       <td>Rà soát, chuẩn hóa văn phong và hình thức notebook bài nộp 10 mục</td>
       <td></td>
       <td>Rà soát toàn diện <code>Group16_Final.ipynb</code>; trau chuốt văn phong tiếng Việt khoa học tự nhiên theo chuẩn; hoàn thiện công thức KaTeX, bảng biểu, sơ đồ</td>
-      <td>Đang làm</td>
-      <td>22/11: <a href="https://github.com/nh-atuan/panorama-stitching/pull/55">PR #55</a>, nhánh <code>thanh/p11-t04</code> tách từ PR #53, chờ merge sau #53. Viết lại bằng tiếng Việt toàn bộ lời văn tiếng Anh (mục 1–3, V0–V3, mục 7, 8, 10), Việt hóa tiêu đề và giữ nguyên anchor. Sơ đồ pipeline ở mục 2 chuyển sang Mermaid, mục 10 thêm liên kết báo cáo P10 và P11-T02. Số liệu, công thức, liên kết và 20 ô code giữ nguyên, <code>test_final_notebook.py</code> đạt 20 test. Còn kiểm tra hiển thị Mermaid trên Colab và PDF. Kết luận V5 ở mục 9 do Chương chốt.</td>
+      <td>Xong</td>
+      <td>02/12 đối chiếu GitHub: <a href="https://github.com/nh-atuan/panorama-stitching/pull/55">PR #55</a> đã merge 22/11. Phần văn phong tiếng Việt, anchor, công thức và Mermaid đã tích hợp; các sửa nội dung V5 và parser sau đó đã merge qua PR #59 và #63. Việc nghiệm thu Run all của notebook/source mới và xuất PDF có output thuộc P11-T06, không đồng nhất với hoàn thành phần biên tập này.</td>
     </tr>
     <tr>
       <td>Đế</td>
@@ -515,7 +515,7 @@ Giai đoạn P11 tập trung chốt toàn bộ các tài liệu tĩnh của dự
       <td>P11-T04</td>
       <td>Chạy <code>Run all</code> trên Colab T4 mới exit 0; lưu sẵn output đầy đủ; đối chiếu số liệu văn bản khớp 100% output cell; xuất bản in PDF <code>Group16_Final.pdf</code></td>
       <td>Chờ review</td>
-      <td>24/11: đã nhận evidence T4 ngày 23/11 tại source <code>cd5ee9d</code>, đối chiếu 268 checksum; 20/20 code cell và 72 lượt CLI hoàn tất (60 Success, 12 NumericalFailure đúng challenge). PDF gốc 59 trang render đủ hình/công thức/Mermaid nhưng QA cũ báo sai do khoảng trắng trong từ có dấu; đã sửa validator, kiểm lại và xem đủ trang, không sửa artifact gốc. Gói notebook có output/PDF/evidence đã chuẩn bị ở <a href="https://github.com/nh-atuan/panorama-stitching/pull/59">PR #59</a>; Chờ review/merge, xác nhận cặp mẫu môn học và UI Mermaid. Không gán memcheck cũ cho source mới. <a href="report/p11-t06-final-acceptance.md">Báo cáo bàn giao</a>.</td>
+      <td>02/12: <a href="https://github.com/nh-atuan/panorama-stitching/pull/59">PR #59</a> đã merge 25/11, PR #63 đã merge 29/11. Evidence T4 23/11 thuộc source <code>cd5ee9d</code>: 268 checksum khớp, 20/20 cell, 72 CLI (60 Success, 12 NumericalFailure đúng challenge), PDF 59 trang đã xem. Notebook hiện có 24 cell code và source pin <code>71e32aa</code>; chưa có Run all T4 tương ứng trong evidence đã nhận. Cần chốt notebook có output/PDF của revision nộp, cặp mẫu môn học, link video và khai báo AI. Không gán memcheck cũ cho source mới. <a href="report/p11-t06-final-acceptance.md">Bàn giao lịch sử</a> · <a href="report/final-notebook-review-20261129.md">Rà soát 29/11</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -547,8 +547,8 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Đế biên dịch lại bản PDF slide và upload lên Drive P12; cả nhóm thống nhất bản slide PDF dùng chung và quy chuẩn quay video thô</td>
       <td>P11-T05</td>
       <td>Bản slide PDF mới nhất đã được Đế biên dịch lại và upload lên Drive P12 để cả 4 thành viên dùng chung cho Phần 1, 3, 4; thống nhất chuẩn quay 1080p/30 fps, thu âm, bố cục webcam không che nội dung, câu chuyển giao và quy ước đánh số clip trong thư mục tên mình trên Drive P12</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Chờ review</td>
+      <td>02/12: đã có PDF 28 trang trong thư mục Chương trên Drive P12; source phần 21–27 đã chốt tại 615c15a. PDF Drive SHA-256 80c48d9a9e1b7adf5e46a82035d8af1001592d43d17b5dbbb67b71c2a9708a98 khớp nội dung bản build. Đã có clip cả bốn phần và một file video ghép; còn nhóm kiểm tra bản PDF dùng trong clip và quy chuẩn hình/tiếng, không coi danh sách file là nghiệm thu chất lượng.</td>
     </tr>
     <tr>
       <td>Tuấn</td>
@@ -556,8 +556,8 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 1 — <em>Problem overview and approach</em> (4–6 phút, mục tiêu ~5 phút) theo slide 1–6</td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ tiếng, có hình người trình bày, đủ nội dung tổng quan bài toán, pipeline 6 stage và lộ trình V0–V5 theo <code>slides/video-outline.md</code>; đã tự kiểm tra âm thanh/hình ảnh, đánh số theo thứ tự và upload vào thư mục <code>Tuấn</code> trên Drive P12</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Chờ review</td>
+      <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/16PSoBmCphd8h2kgl1Fpw2oJtIRYfaogJ">Tuấn — phần 1</a> có <code>p1_raw.mp4</code> và <code>project.pdf</code>. Đã xác minh danh sách file công khai; chưa xem/nghe hoặc đo thời lượng, độ phân giải clip trong đợt rà soát này.</td>
     </tr>
     <tr>
       <td>Thành</td>
@@ -565,8 +565,8 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 2 — <em>Live demonstration of running code</em> (6–9 phút, mục tiêu ~7 phút) trực tiếp trên Colab Tesla T4</td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ chữ terminal và âm thanh, có hình người trình bày; demo đủ <code>nvidia-smi -L</code>, build <code>sm_75</code>, chạy <code>scripts/live_demo.py</code> (V0/V4/V5 trên <code>site2/small</code>), đối chiếu ảnh panorama và ca lỗi <code>challenge/medium</code>; đã tự kiểm tra, đánh số theo thứ tự và upload vào thư mục <code>Thành</code> trên Drive P12</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Chờ review</td>
+      <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/1buLmpwlOM9g_BaFTS6aBguvvkPhjGA9q">Thành — phần 2</a> có <code>2_edited.mov</code>. Chưa nghiệm thu nội dung live demo, thời lượng và chất lượng thu âm/hình từ danh sách file.</td>
     </tr>
     <tr>
       <td>Đế</td>
@@ -574,8 +574,8 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 3 — <em>Performance results and analysis</em> (6–9 phút, mục tiêu ~7 phút 30 giây) theo slide hiệu năng và <code>slides/video-performance-notes.md</code></td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ tiếng, có hình người trình bày, đủ nội dung benchmark V0–V5, dịch chuyển điểm nghẽn, profiling NSYS/NCU và quyết định APOD; đã tự kiểm tra, đánh số theo thứ tự và upload vào thư mục <code>Đế</code> trên Drive P12</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Chờ review</td>
+      <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/1RpRvZMd8g2d7doiTQWWkydV6uepeVXvr">Đế — phần 3</a> có <code>3.mp4</code>. Chưa nghe/đối chiếu lời nói, nguồn số liệu, thời lượng và chất lượng clip trong đợt rà soát này.</td>
     </tr>
     <tr>
       <td>Chương</td>
@@ -583,13 +583,15 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 4 — <em>Key optimizations and lessons learned</em> (4–6 phút, mục tiêu ~5 phút) theo slide tối ưu và tổng kết</td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ tiếng, có hình người trình bày, đủ nội dung hai trục tối ưu, S6 V4, V5 dual-stream và bài học rút ra theo <code>slides/video-outline.md</code>; đã tự kiểm tra, đánh số theo thứ tự và upload vào thư mục <code>Chương</code> trên Drive P12</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Chờ review</td>
+      <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/1LjQA0eSIJgSKuFJydbyHY2fOsePSFxPN">Chương — phần 4</a> có <code>p4.mp4</code> và PDF chốt. Source slide, script và cue sheet đã commit main tại 615c15a; PDF build 28 trang đã kiểm tra hình thức. Chưa nghiệm thu âm thanh, thời lượng hoặc nội dung clip; không đánh Xong chỉ từ việc file đã upload.</td>
     </tr>
   </tbody>
 </table>
 
 ## P13 - Biên tập video và cập nhật bài nộp
+
+**Cập nhật 02/12:** thư mục Drive P12 đã có [video_final_project.mp4](https://drive.google.com/file/d/1mmD8KhCPFxCUCTNeEWyTUKHqAXBURhbO/view) cùng clip nguồn của cả bốn thành viên. Đã có file để rà duyệt bản ghép; chưa xem/nghe hoặc xác nhận đủ 20–30 phút trong đợt này. `README.md` chưa có link YouTube, nên chưa xác nhận hoàn thành đầu ra P13. Cần kiểm video, xuất bản Unlisted và đồng bộ link/notebook/PDF trước đóng gói.
 
 Kế hoạch chi tiết được lập sau khi hoàn thành P12. Giai đoạn P13 tập trung biên tập hậu kỳ video hoàn chỉnh và cập nhật các thành phần bài nộp:
 - **Tuấn** — Biên tập và render video thuyết trình, upload YouTube Unlisted

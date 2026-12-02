@@ -528,6 +528,8 @@ Giai đoạn P12 tập trung quay và thu thập đầy đủ tư liệu thô c�
 
 Mỗi thành viên tự chủ động chia số lượng clip source khi quay (không bắt buộc gộp thành 1 file), chỉ cần đánh số thứ tự rõ ràng (ví dụ `01_...`, `02_...`) và upload toàn bộ vào thư mục mang tên mình trong [thư mục Drive nộp source video P12](https://drive.google.com/drive/folders/1jXTXTSCKMdpBjCKTTZO1RJ3P3UOb7wCx?usp=sharing) để Tuấn biên tập ở P13.
 
+**Chốt 02/12:** Chương xác nhận nhóm đã hoàn thành quay và chốt bản biên tập cuối, cung cấp [video YouTube chính thức](https://youtu.be/aFoBHbDtQTc). P12-T01–T05 chuyển **Xong** theo xác nhận này. Các ghi chú kiểm tra danh sách Drive dưới đây là ảnh chụp tiến độ trước khi nhóm xác nhận; công cụ chưa xem/nghe toàn bộ video để nghiệm thu độc lập. Metadata YouTube đọc được không đăng nhập, đúng tiêu đề Nhóm 16; chế độ Unlisted và khả năng phát toàn bộ cần được nhóm kiểm tra khi đóng gói.
+
 <table>
   <thead>
     <tr>
@@ -547,7 +549,7 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Đế biên dịch lại bản PDF slide và upload lên Drive P12; cả nhóm thống nhất bản slide PDF dùng chung và quy chuẩn quay video thô</td>
       <td>P11-T05</td>
       <td>Bản slide PDF mới nhất đã được Đế biên dịch lại và upload lên Drive P12 để cả 4 thành viên dùng chung cho Phần 1, 3, 4; thống nhất chuẩn quay 1080p/30 fps, thu âm, bố cục webcam không che nội dung, câu chuyển giao và quy ước đánh số clip trong thư mục tên mình trên Drive P12</td>
-      <td>Chờ review</td>
+      <td>Xong</td>
       <td>02/12: đã có PDF 28 trang trong thư mục Chương trên Drive P12; source phần 21–27 đã chốt tại 615c15a. PDF Drive SHA-256 80c48d9a9e1b7adf5e46a82035d8af1001592d43d17b5dbbb67b71c2a9708a98 khớp nội dung bản build. Đã có clip cả bốn phần và một file video ghép; còn nhóm kiểm tra bản PDF dùng trong clip và quy chuẩn hình/tiếng, không coi danh sách file là nghiệm thu chất lượng.</td>
     </tr>
     <tr>
@@ -556,7 +558,7 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 1 — <em>Problem overview and approach</em> (4–6 phút, mục tiêu ~5 phút) theo slide 1–6</td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ tiếng, có hình người trình bày, đủ nội dung tổng quan bài toán, pipeline 6 stage và lộ trình V0–V5 theo <code>slides/video-outline.md</code>; đã tự kiểm tra âm thanh/hình ảnh, đánh số theo thứ tự và upload vào thư mục <code>Tuấn</code> trên Drive P12</td>
-      <td>Chờ review</td>
+      <td>Xong</td>
       <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/16PSoBmCphd8h2kgl1Fpw2oJtIRYfaogJ">Tuấn — phần 1</a> có <code>p1_raw.mp4</code> và <code>project.pdf</code>. Đã xác minh danh sách file công khai; chưa xem/nghe hoặc đo thời lượng, độ phân giải clip trong đợt rà soát này.</td>
     </tr>
     <tr>
@@ -565,7 +567,7 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 2 — <em>Live demonstration of running code</em> (6–9 phút, mục tiêu ~7 phút) trực tiếp trên Colab Tesla T4</td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ chữ terminal và âm thanh, có hình người trình bày; demo đủ <code>nvidia-smi -L</code>, build <code>sm_75</code>, chạy <code>scripts/live_demo.py</code> (V0/V4/V5 trên <code>site2/small</code>), đối chiếu ảnh panorama và ca lỗi <code>challenge/medium</code>; đã tự kiểm tra, đánh số theo thứ tự và upload vào thư mục <code>Thành</code> trên Drive P12</td>
-      <td>Chờ review</td>
+      <td>Xong</td>
       <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/1buLmpwlOM9g_BaFTS6aBguvvkPhjGA9q">Thành — phần 2</a> có <code>2_edited.mov</code>. Chưa nghiệm thu nội dung live demo, thời lượng và chất lượng thu âm/hình từ danh sách file.</td>
     </tr>
     <tr>
@@ -574,7 +576,7 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 3 — <em>Performance results and analysis</em> (6–9 phút, mục tiêu ~7 phút 30 giây) theo slide hiệu năng và <code>slides/video-performance-notes.md</code></td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ tiếng, có hình người trình bày, đủ nội dung benchmark V0–V5, dịch chuyển điểm nghẽn, profiling NSYS/NCU và quyết định APOD; đã tự kiểm tra, đánh số theo thứ tự và upload vào thư mục <code>Đế</code> trên Drive P12</td>
-      <td>Chờ review</td>
+      <td>Xong</td>
       <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/1RpRvZMd8g2d7doiTQWWkydV6uepeVXvr">Đế — phần 3</a> có <code>3.mp4</code>. Chưa nghe/đối chiếu lời nói, nguồn số liệu, thời lượng và chất lượng clip trong đợt rà soát này.</td>
     </tr>
     <tr>
@@ -583,7 +585,7 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
       <td>Quay Phần 4 — <em>Key optimizations and lessons learned</em> (4–6 phút, mục tiêu ~5 phút) theo slide tối ưu và tổng kết</td>
       <td>P12-T01</td>
       <td>Bộ clip source đạt chuẩn 1080p, rõ tiếng, có hình người trình bày, đủ nội dung hai trục tối ưu, S6 V4, V5 dual-stream và bài học rút ra theo <code>slides/video-outline.md</code>; đã tự kiểm tra, đánh số theo thứ tự và upload vào thư mục <code>Chương</code> trên Drive P12</td>
-      <td>Chờ review</td>
+      <td>Xong</td>
       <td>02/12: thư mục <a href="https://drive.google.com/drive/folders/1LjQA0eSIJgSKuFJydbyHY2fOsePSFxPN">Chương — phần 4</a> có <code>p4.mp4</code> và PDF chốt. Source slide, script và cue sheet đã commit main tại 615c15a; PDF build 28 trang đã kiểm tra hình thức. Chưa nghiệm thu âm thanh, thời lượng hoặc nội dung clip; không đánh Xong chỉ từ việc file đã upload.</td>
     </tr>
   </tbody>
@@ -591,12 +593,13 @@ Mỗi thành viên tự chủ động chia số lượng clip source khi quay (k
 
 ## P13 - Biên tập video và cập nhật bài nộp
 
-**Cập nhật 02/12:** thư mục Drive P12 đã có [video_final_project.mp4](https://drive.google.com/file/d/1mmD8KhCPFxCUCTNeEWyTUKHqAXBURhbO/view) cùng clip nguồn của cả bốn thành viên. Đã có file để rà duyệt bản ghép; chưa xem/nghe hoặc xác nhận đủ 20–30 phút trong đợt này. `README.md` chưa có link YouTube, nên chưa xác nhận hoàn thành đầu ra P13. Cần kiểm video, xuất bản Unlisted và đồng bộ link/notebook/PDF trước đóng gói.
+**Chốt video 02/12:** Chương xác nhận nhóm đã hoàn tất quay và biên tập, cung cấp [bản cuối trên YouTube](https://youtu.be/aFoBHbDtQTc). File ghép và clip nguồn vẫn có trên Drive P12. Link chính thức đã được thêm vào `README.md` và cell mở đầu `Group16_Final.ipynb`; không thay code hoặc output thực nghiệm. Metadata công khai có tiêu đề `[CSC14120] Đồ án cuối kỳ – Ghép ảnh Panorama song song trên GPU | Nhóm 16`, kênh Hồ Anh Tuấn. Việc đọc metadata không thay xác nhận Unlisted, thời lượng hay khả năng phát toàn bộ video.
 
-Kế hoạch chi tiết được lập sau khi hoàn thành P12. Giai đoạn P13 tập trung biên tập hậu kỳ video hoàn chỉnh và cập nhật các thành phần bài nộp:
-- **Tuấn** — Biên tập và render video thuyết trình, upload YouTube Unlisted
-- **Thành & Chương** — Nhúng link video vào notebook, README và xuất bản PDF bài nộp
-- **Đế & Cả nhóm** — Nghiệm thu video và rà soát bài nộp trước khi đóng gói
+Tiến độ bàn giao P13:
+- **Quay, biên tập và xuất bản video — Xong theo xác nhận của Chương.** Link chính thức đã có; trước nộp kiểm cài đặt Unlisted và quyền truy cập không đăng nhập.
+- **Nhúng link vào notebook nguồn và README — Xong.** Link nằm ở đầu notebook và mục 7 README.
+- **Notebook có output và PDF nộp — Cần chốt.** Xuất PDF từ đúng notebook có output đã chứa link video; đối chiếu revision/nguồn số liệu theo P11-T06, không coi bản output-free trên Git là bản nộp có kết quả.
+- **Rà soát và đóng gói — Còn lại.** Kiểm cặp ảnh mẫu môn học, khai báo AI, quyền mở các link, source/slide/PDF/notebook và checklist trước nộp.
 
 Đầu ra cần bàn giao: Video YouTube Unlisted hoàn chỉnh, link video đã được nhúng vào notebook & README, file PDF notebook đã được cập nhật.
 

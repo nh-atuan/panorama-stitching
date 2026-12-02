@@ -145,4 +145,4 @@ python3 scripts/plot_benchmark.py --input-dir results/bench --out-dir results/be
 
 - **Bộ ảnh Dataset cuối kỳ chính thức:** [dataset/ trên Google Drive](https://drive.google.com/drive/folders/1HOvnly1k1QHOsV17qLzSAG4ihszNzCqO?usp=sharing) (chi tiết cấu hình ở [docs/dataset.md](docs/dataset.md)).
 - **Kho lưu trữ kết quả thực nghiệm (CSV, biểu đồ, trace `nsys`/`ncu`):** [CSC14120_Group16_Results trên Google Drive](https://drive.google.com/drive/folders/1uJ-4_kgVONvIt5NQIPzdEWTIPrg8Sue1?usp=sharing) (quy ước tại [docs/results-guide.md](docs/results-guide.md)).
-- **Video thuyết trình (YouTube Unlisted, 20–30 phút):** *(Sẽ cập nhật đường dẫn chính thức sau khi hoàn tất quay và biên tập ở P12–P13).*
+- **Video thuyết trình chính thức:** [Xem video Nhóm 16 trên YouTube](https://youtu.be/aFoBHbDtQTc). Nhóm đã chốt bản biên tập cuối; trước khi nộp cần xác nhận chế độ Unlisted và mở được khi không đăng nhập.

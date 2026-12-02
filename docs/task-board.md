@@ -602,7 +602,7 @@ Trạng thái: **Xong** (02/12).
 
 ## P14 - Họp nhóm tổng duyệt thử thuyết trình
 
-Hạn của giai đoạn: **05/12 (Thứ 7)**.
+Hạn của giai đoạn (ngày tổng duyệt dự kiến): **05/12 (Thứ 7)**.
 
 **Mốc nộp bài trước vấn đáp — 04/12 (Thứ 6):** Kiểm tra checklist mục 9 của kế hoạch cuối kỳ, đóng gói zip và nộp trước để cả nhóm tập trung vào khâu thuyết trình và vấn đáp. Sau buổi vấn đáp ngày **07/12 (Thứ 2)**, nhóm vẫn được chỉnh sửa và nộp bản chính thức cuối cùng vào ngày **20/12 (Chủ nhật)**.
 

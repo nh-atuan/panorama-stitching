@@ -604,6 +604,8 @@ Trạng thái: **Xong** (02/12).
 
 Hạn của giai đoạn: **05/12 (Thứ 7)**.
 
+**Mốc nộp bài trước vấn đáp — 04/12 (Thứ 6):** Kiểm tra checklist mục 9 của kế hoạch cuối kỳ, đóng gói zip và nộp trước để cả nhóm tập trung vào khâu thuyết trình và vấn đáp. Sau buổi vấn đáp ngày **07/12 (Thứ 2)**, nhóm vẫn được chỉnh sửa và nộp bản chính thức cuối cùng vào ngày **20/12 (Chủ nhật)**.
+
 Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực tiếp trước giảng viên (**10 phút thuyết trình slide + 5 phút vấn đáp**), bám sát đúng cấu trúc 3 phần của bộ slide Beamer hiện có (trong đó Phần 2 tách đôi tự nhiên: Thành trình bày nửa đầu về kiểm chứng & kết quả ảnh ghép, Đế trình bày nửa sau về hiệu năng & profiling). Bộ slide dùng quay video ở P12 được thiết kế cho thời lượng trên 20 phút, nên từng thành viên **bắt buộc phải rút gọn lại** cả nội dung slide (cắt bớt trang hoặc cô đọng ý chính) lẫn bài nói thuộc phần mình để toàn bộ bài trình bày khớp gọn trong khung 10 phút.
 
 <table>
@@ -666,8 +668,6 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
     </tr>
   </tbody>
 </table>
-
-Mốc nộp bài cuối cùng: **04/12 (Thứ 6)** — Kiểm tra toàn bộ checklist mục 9 của kế hoạch cuối kỳ, đóng gói zip bài nộp và chính thức nộp bài.
 
 ## Quyết định đã chốt
 

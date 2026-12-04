@@ -5,19 +5,19 @@
 \vspace{-2pt}
 \begin{table}
 \centering
-\caption{Thời gian (\texttt{site2/large}), speedup trung bình nhân (GM) so với V0 theo từng độ phân giải, so với bản liền trước và trạng thái kiểm chứng.}
+\caption{Speedup trung bình nhân (GM) so với V0 trên 9 ca chuẩn, so với bản liền trước, theo từng độ phân giải, thời gian minh họa trên \texttt{site2/large} và trạng thái kiểm chứng.}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrrrl}
 \toprule
-Phiên bản & \texttt{site2/large} & Small & Medium & Large & GM 9 ca & Bản trước & Kiểm chứng \\
+Phiên bản & GM 9 ca & Bản trước & Small & Medium & Large & \texttt{site2/large} & Kiểm chứng \\
 \midrule
-V0 (CPU tham chiếu) & 5897,7 ms & 1,00$\times$ & 1,00$\times$ & 1,00$\times$ & 1,00$\times$ & -- & tham chiếu \\
-V1 (CUDA cơ bản) & 504,2 ms & 1,78$\times$ & 3,19$\times$ & 11,21$\times$ & 3,99$\times$ & 3,99$\times$ & Khớp V0 \\
-V2 (S5 song song) & 81,0 ms & 18,68$\times$ & 29,81$\times$ & 28,24$\times$ & 25,06$\times$ & 6,28$\times$ & Khớp V0 \\
-V3 (S5 vi kiến trúc) & 63,5 ms & 30,81$\times$ & 48,97$\times$ & 55,18$\times$ & 43,67$\times$ & 1,74$\times$ & Khớp V0 \\
-V4 (S6 Fusion) & 61,6 ms & 33,27$\times$ & 49,16$\times$ & 55,97$\times$ & 45,07$\times$ & 1,03$\times$ & Khớp V0 \\
-V5 (Hai CUDA stream) & 60,0 ms & 34,40$\times$ & 51,45$\times$ & 56,89$\times$ & 46,52$\times$ & 1,03$\times$ & Khớp V0 \\
+V0 (CPU tham chiếu) & 1,00$\times$ & -- & 1,00$\times$ & 1,00$\times$ & 1,00$\times$ & 5897,7 ms & tham chiếu \\
+V1 (CUDA cơ bản) & 3,99$\times$ & 3,99$\times$ & 1,78$\times$ & 3,19$\times$ & 11,21$\times$ & 504,2 ms & Khớp V0 \\
+V2 (S5 song song) & 25,06$\times$ & 6,28$\times$ & 18,68$\times$ & 29,81$\times$ & 28,24$\times$ & 81,0 ms & Khớp V0 \\
+V3 (S5 vi kiến trúc) & 43,67$\times$ & 1,74$\times$ & 30,81$\times$ & 48,97$\times$ & 55,18$\times$ & 63,5 ms & Khớp V0 \\
+V4 (S6 Fusion) & 45,07$\times$ & 1,03$\times$ & 33,27$\times$ & 49,16$\times$ & 55,97$\times$ & 61,6 ms & Khớp V0 \\
+V5 (Hai CUDA stream) & 46,52$\times$ & 1,03$\times$ & 34,40$\times$ & 51,45$\times$ & 56,89$\times$ & 60,0 ms & Khớp V0 \\
 \bottomrule
 \end{tabular}
 \end{table}

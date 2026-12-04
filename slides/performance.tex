@@ -1,19 +1,11 @@
 % Authors: Le Thuong De (23120232), Nguyen Ho Anh Tuan (23120185). External source: none.
 % Performance results and profiling module (included by project.tex and performance-preview.tex).
-\begin{frame}{Môi trường thực nghiệm và quy trình đo}
-\begin{itemize}
-\item Phần cứng: Google Colab NVIDIA Tesla T4 (16 GB VRAM, kiến trúc Turing \texttt{sm\_75}).
-\item Bộ dữ liệu: 3 địa điểm chuẩn $\times$ 3 độ phân giải (9 cấu hình) cùng các cặp \texttt{challenge}.
-\item Quy trình đo: 1 lượt warm-up (V0) và 4 lượt warm-up (GPU V1--V5) để ổn định xung nhịp trước 5 lượt bấm giờ (\texttt{nvcc -O2 --fmad=false}); loại trừ I/O đĩa.
-\item Phân tách thời gian: Ghi nhận riêng S1--S6, H2D, D2H, \texttt{Total\_Kernel\_ms} và \texttt{Total\_ms}.
-\item Cô lập phiên đo: Toàn bộ sáu phiên bản V0--V5 (gồm cả V5 nối tiếp và hai stream) được đo trong cùng một phiên Colab Tesla T4 duy nhất.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Tổng hợp hiệu năng V0--V5 trên cả ba độ phân giải}
+\begin{frame}{Tổng hợp hiệu năng V0--V5 và quy chuẩn đo}
+\scriptsize\textbf{Quy chuẩn đo:} Google Colab NVIDIA Tesla T4 (16 GB, \texttt{sm\_75}, \texttt{nvcc -O2 -\/-fmad=false}), cùng một phiên đo duy nhất; 3 địa điểm $\times$ 3 cỡ ảnh (9 ca chuẩn); 1 warm-up (V0) / 4 warm-up (V1--V5) trước 5 lượt bấm giờ; loại trừ I/O đĩa.
+\vspace{-2pt}
 \begin{table}
 \centering
-\caption{Tổng hợp thời gian (\texttt{site2/large}), speedup trung bình nhân (GM) so với V0 theo từng độ phân giải, so với bản liền trước và trạng thái kiểm chứng.}
+\caption{Thời gian (\texttt{site2/large}), speedup trung bình nhân (GM) so với V0 theo từng độ phân giải, so với bản liền trước và trạng thái kiểm chứng.}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrrrl}
@@ -29,27 +21,32 @@ V5 (Hai CUDA stream) & 60,0 ms & 34,40$\times$ & 51,45$\times$ & 56,89$\times$ &
 \bottomrule
 \end{tabular}
 \end{table}
-
-\scriptsize Các cột Small, Medium, Large và GM 9 ca là speedup trung bình nhân so với V0 trong cùng một phiên Tesla T4 (V0: 1 warm-up + 5 lượt đo; GPU V1--V5: 4 warm-up + 5 lượt đo). Khớp V0: Max RGB = 0 trên cả 9 ca chuẩn, 0 byte rò rỉ.
+\vspace{-2pt}
+\scriptsize Ghi nhận tách riêng S1--S6, H2D, D2H và \texttt{Total\_ms}. Mọi bản GPU khớp V0 trên cả 9 ca chuẩn (Max RGB = 0, 0 byte rò rỉ).
 \end{frame}
 
-\begin{frame}{Sự dịch chuyển điểm nghẽn qua các phiên bản}
+\begin{frame}{Dịch chuyển điểm nghẽn và giới hạn Amdahl}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.56\textwidth}
+\textbf{Chuỗi dịch chuyển điểm nghẽn (V1--V5)}
+\footnotesize
 \begin{itemize}
-\item V1: S5 chiếm 90--99\% tổng thời gian trên cả 9 cấu hình chuẩn.
-\item V2: Song song hóa chấm điểm RANSAC và rút gọn inlier giảm S5 từ 1,7--66,4$\times$ (GM toàn pipeline 6,28$\times$ so với V1).
-\item V3: MSAC warp-shuffle, DLT/SVD trên shared memory và chia batch tăng thêm 1,74$\times$ toàn pipeline.
-\item V4: Sau khi S5 giảm mạnh, S6 chiếm tới 45,9\% trên \texttt{site2/large}; gộp một lượt tăng tốc S6 1,06$\times$ (tổng 1,03$\times$).
-\item V5: Tiền S4 (H2D + S1--S3) chiếm 22,0\% trên \texttt{site2/large}; hai stream kết hợp tối ưu sắp xếp S2 tăng tốc tiền S4 1,28$\times$ GM và nhanh hơn V4 ở 9/9 ca chuẩn (tổng 1,03$\times$).
+\item \textbf{V1:} S5 chiếm 90--99\% tổng thời gian trên cả 9 ca chuẩn.
+\item \textbf{V2 $\rightarrow$ V3:} Song song hóa RANSAC giảm S5 1,7--66,4$\times$ (GM 6,28$\times$ so với V1); tối ưu vi kiến trúc (warp-shuffle, shared memory DLT/SVD, batch) tăng thêm 1,74$\times$.
+\item \textbf{Sau V3 $\rightarrow$ V4:} S6 nổi lên thành stage lớn nhất (45,9\% trên \texttt{site2/large}); gộp một lượt tăng S6 1,06$\times$ (tổng 1,03$\times$).
+\item \textbf{Sau V4 $\rightarrow$ V5:} Tiền S4 (H2D + S1--S3) chiếm 22,0\% trên \texttt{site2/large}; hai stream và tối ưu sort S2 tăng tiền S4 1,28$\times$ GM (tổng 1,03$\times$, thắng V4 9/9 ca).
 \end{itemize}
-\end{frame}
-
-\begin{frame}{Vì sao tối ưu S6 sau V3?}
+\end{column}
+\begin{column}{0.41\textwidth}
+\textbf{Vì sao tối ưu S6 sau V3?}
 \begin{table}
 \centering
-\caption{Phân rã thời gian S5 và S6 trên \texttt{site2/large} giữa V2 và V3 (cùng phiên Tesla T4).}
+\caption{Phân rã S5 và S6 trên \texttt{site2/large} (ms).}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lrr}
 \toprule
-Thành phần trên \texttt{site2/large} & V2 & V3 \\
+Thành phần & V2 & V3 \\
 \midrule
 S5 (ms) & 30,57 & 12,52 \\
 S6 (ms) & 28,69 & 29,15 \\
@@ -57,61 +54,80 @@ Tổng pipeline (ms) & 81,05 & 63,51 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\begin{itemize}
-\item Sau khi V3 giảm S5 đi 2,44$\times$, S6 trở thành stage lớn nhất với 45,9\% tổng thời gian.
-\item Theo định luật Amdahl, ngay cả khi S6 nhanh gấp 2$\times$, mức tăng tốc toàn pipeline cũng bị chặn quanh $\sim$1,30$\times$ nếu các stage khác giữ nguyên.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Nsight Systems V4: gộp ba lượt canvas thành một lượt}
-\begin{table}
-\centering
-\caption{Đối chiếu chuỗi thao tác kết xuất S6 trên \texttt{site2/large} từ trace Nsight Systems và benchmark chuẩn.}
-\footnotesize
-\begin{tabular}{llrr}
-\toprule
-Phiên bản & Chuỗi thao tác S6 (NSYS) & Trace NSYS (ms) & Benchmark 5 lượt (ms) \\
-\midrule
-V3 & \texttt{cudaMemset} + \texttt{copy\_a} + \texttt{gather\_b} (3 lượt) & 29,80 & 29,15 \\
-V4 & \texttt{render\_canvas\_kernel} (1 lượt gộp) & 32,54 & 27,49 \\
-\bottomrule
-\end{tabular}
-\end{table}
-\smallskip
-\begin{itemize}
-\item Trace Nsight Systems xác nhận V4 loại bỏ hoàn toàn lượt \texttt{cudaMemset} (100,1 MB) và \texttt{copy\_a\_kernel} riêng lẻ.
-\item Trong trace có gắn profiler, kernel gộp V4 tốn 32,54 ms (nhỉnh hơn 29,80 ms của V3) do overhead của profiler.
-\item Ở benchmark chuẩn không gắn profiler, S6 cải thiện từ 29,15 xuống 27,49 ms trên \texttt{site2/large} (GM 9 ca chuẩn: S6 1,06$\times$, toàn pipeline 1,03$\times$, nhanh hơn ở 6/9 ca).
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Nsight Compute V4: lưu lượng DRAM tăng ở kernel lấy mẫu}
-\begin{figure}
-\centering
-\includegraphics[width=.88\linewidth]{generated/ncu-v4.png}
-\caption{Chỉ số lưu lượng DRAM và L2 hit rate từ Nsight Compute cho S6 giữa V3 và V4 trên \texttt{site2/large}.}
-\end{figure}
-\footnotesize
-\begin{itemize}
-\item Trên \texttt{site2/large}, tổng DRAM đọc + ghi tăng từ 310,8 lên 391,7 MB (+26,0\%), và L2 hit rate giảm từ 76,2\% xuống 70,8\%.
-\item Lưu ý: cột V3 cộng tổng \texttt{copy\_a} + \texttt{gather\_b} (không tính \texttt{cudaMemset}); cột V4 lấy mẫu trực tiếp trên một kernel gộp.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Đối chứng V5: hai CUDA stream theo độ phân giải}
-\input{generated/v5-table.tex}
-\end{frame}
-
-\begin{frame}{Nsight Systems V5: xác nhận chồng lấp stream và đánh đổi}
-\begin{figure}
-\centering
-\includegraphics[width=.88\linewidth]{generated/nsys-v5.png}
-\caption{Timeline Nsight Systems của V5 hai stream trên \texttt{site2/large} cho thấy vùng chồng lấp GPU.}
-\end{figure}
 \scriptsize
 \begin{itemize}
-\item Xác nhận chồng lấp GPU thực sự trên \texttt{large}: 16,6--24,5\% (2,05--2,89 ms) so với 0,0\% ở V4 và V5 nối tiếp; thời gian \texttt{H2D $\rightarrow$ bắt đầu S4} trong trace trên \texttt{site2/large} giảm từ 23,19 xuống 17,66 ms.
-\item Đánh đổi bộ nhớ: Peak VRAM tăng +64,3 MiB (269,8 $\rightarrow$ 334,1 MiB trên \texttt{site2/large}, nằm gọn trong 16 GB của Tesla T4; 0 byte rò rỉ).
-\item Khi warm-up đủ (4 lượt), V5 nhanh hơn V4 ở cả 9/9 cấu hình chuẩn (GM 46,52$\times$ so với V0, Pre-S4 1,28$\times$) và giữ nguyên độ chính xác (Max RGB = 0).
+\item V3 giảm S5 2,44$\times$, đẩy S6 lên chiếm 45,9\% tổng thời gian.
+\item Theo định luật Amdahl, dù S6 nhanh gấp 2$\times$, mức tăng tốc toàn pipeline vẫn bị chặn quanh $\sim$1,30$\times$.
 \end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Bằng chứng Nsight V4: gộp lượt S6 và đánh đổi bộ nhớ}
+\begin{center}
+\vspace{-6pt}
+\includegraphics[width=.66\linewidth]{generated/ncu-v4.png}\\[1pt]
+{\scriptsize Hình: Lưu lượng DRAM đọc và ghi từ Nsight Compute cho S6 giữa V3 và V4 trên các ca tiêu biểu.}
+\end{center}
+\vspace{-6pt}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.51\textwidth}
+{\scriptsize\textbf{Nsight Systems \& Benchmark (\texttt{site2/large}, ms)}}\\[2pt]
+{\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrr}
+\toprule
+Bản & Thao tác S6 & NSYS & Bench \\
+\midrule
+V3 & \texttt{memset+copy\_a+gather\_b} & 29,80 & 29,15 \\
+V4 & \texttt{render\_canvas} (1 lượt) & 32,54 & 27,49 \\
+\bottomrule
+\end{tabular}}\\[2pt]
+{\scriptsize Bỏ \texttt{cudaMemset} (100,1 MB) và \texttt{copy\_a}; NSYS chậm do overhead profiler, benchmark S6 còn 27,49 ms (GM 9 ca: S6 1,06$\times$, tổng 1,03$\times$, thắng 6/9 ca).}
+\end{column}
+\begin{column}{0.46\textwidth}
+{\scriptsize\textbf{Nsight Compute (DRAM \& L2)}}
+\scriptsize
+\begin{itemize}
+\item Trên \texttt{site2/large}, DRAM đọc + ghi ở kernel mẫu tăng +26,0\% (310,8 $\rightarrow$ 391,7 MB); L2 hit giảm 76,2\% $\rightarrow$ 70,8\%.
+\item Phạm vi đo khác nhau: cột V3 cộng \texttt{copy\_a} + \texttt{gather\_b} (chưa tính \texttt{cudaMemset}), còn V4 lấy mẫu trên 1 kernel gộp.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Đối chứng và Nsight Systems V5: hai CUDA stream}
+\begin{center}
+\vspace{-6pt}
+\includegraphics[width=.71\linewidth]{generated/nsys-v5.png}\\[1pt]
+{\scriptsize Hình: Timeline Nsight Systems của V5 hai stream trên \texttt{site2/large} cho thấy vùng chồng lấp GPU.}
+\end{center}
+\vspace{-6pt}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.52\textwidth}
+{\scriptsize\textbf{Đối chứng theo cỡ ảnh (GM 3 địa điểm, Tesla T4)}}\\[2pt]
+{\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Cỡ ảnh & V4 (ms) & V5 Dual & V5/V4 & Dual/Seq & Pre-S4 \\
+\midrule
+small & 31,31 & 30,28 & 1,03$\times$ & 1,01$\times$ & 1,29$\times$ \\
+medium & 36,32 & 34,71 & 1,05$\times$ & 1,02$\times$ & 1,29$\times$ \\
+large & 88,03 & 86,61 & 1,02$\times$ & 1,01$\times$ & 1,26$\times$ \\
+GM 9 ca & -- & -- & 1,03$\times$ & 1,01$\times$ & 1,28$\times$ \\
+\bottomrule
+\end{tabular}}\\[2pt]
+{\scriptsize Thắng V4 ở 9/9 ca chuẩn (Dual/Seq thắng 8/9 ca); \texttt{site2/large} đạt 60,0 ms (98,3$\times$ so với V0).}
+\end{column}
+\begin{column}{0.45\textwidth}
+{\scriptsize\textbf{Timeline NSYS và đánh đổi bộ nhớ}}
+\scriptsize
+\begin{itemize}
+\item Chồng lấp GPU thực sự trên \texttt{large}: 16,6--24,5\% (2,05--2,89 ms) so với 0,0\% ở V4 và V5 nối tiếp.
+\item Trace \texttt{site2/large}: \texttt{H2D $\rightarrow$ S4} giảm từ 23,19 xuống 17,66 ms (benchmark: 11,75 $\rightarrow$ 9,45 ms).
+\item Peak VRAM tăng +64,3 MiB (269,8 $\rightarrow$ 334,1 MiB, gọn trong 16 GB T4; 0 B rò rỉ, Max RGB = 0).
+\end{itemize}
+\end{column}
+\end{columns}
 \end{frame}

@@ -61,17 +61,17 @@
 \centering
 \begin{tikzpicture}[
   stage/.style={draw=blue!60,fill=blue!7,rounded corners=2pt,align=center,
-    minimum height=11.5mm,text width=3.65cm,font=\small},
+    minimum height=11.5mm,text width=3.65cm,font=\scriptsize},
   stageb/.style={stage,minimum height=14.5mm},
   grouplabel/.style={font=\scriptsize,text=black!70},
   node distance=7.5mm and 7mm,
   link/.style={-{Stealth[length=2mm]},thick}]
-\node[stage] (s1) {S1 Tiền xử lý\\{\scriptsize Ảnh xám, Gaussian}};
-\node[stage,right=of s1] (s2) {S2 Keypoint\\{\scriptsize FAST-9, NMS, top-K}};
-\node[stage,right=of s2] (s3) {S3 Descriptor\\{\scriptsize BRIEF 256-bit}};
-\node[stageb,below=of s3] (s4) {S4 Matching\\{\scriptsize Hamming (brute-force),\\Lowe's ratio test}};
-\node[stageb,left=of s4] (s5) {S5 Homography\\{\scriptsize MSAC RANSAC,\\DLT + Jacobi SVD}};
-\node[stageb,left=of s5] (s6) {S6 Warp \& hòa trộn\\{\scriptsize Chiếu ngược, \mbox{bilinear},\\hòa trộn 50/50}};
+\node[stage] (s1) {{\small S1 Tiền xử lý}\\[2.5pt]Ảnh xám, Gaussian};
+\node[stage,right=of s1] (s2) {{\small S2 Keypoint}\\[2.5pt]FAST-9, NMS, top-K};
+\node[stage,right=of s2] (s3) {{\small S3 Descriptor}\\[2.5pt]BRIEF 256-bit};
+\node[stageb,below=of s3] (s4) {{\small S4 Matching}\\[2.5pt]Hamming (brute-force),\\Lowe's ratio test};
+\node[stageb,left=of s4] (s5) {{\small S5 Homography}\\[2.5pt]MSAC RANSAC,\\DLT + Jacobi SVD};
+\node[stageb,left=of s5] (s6) {{\small S6 Warp \& hòa trộn}\\[2.5pt]Chiếu ngược, \mbox{bilinear},\\hòa trộn 50/50};
 \draw[link] (s1)--(s2);
 \draw[link] (s2)--(s3);
 \draw[link] (s3)--(s4);

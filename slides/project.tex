@@ -40,7 +40,7 @@
 
 \section{Tổng quan bài toán và hướng tiếp cận}
 \begin{frame}{Từ hai ảnh chồng lấn đến một ảnh panorama}
-\begin{columns}[T]
+\begin{columns}[c]
 \column{.40\textwidth}
 \begin{itemize}
 \item Đầu vào: hai ảnh RGB có vùng chồng lấn, ảnh A và ảnh B.
@@ -56,39 +56,35 @@
 \end{columns}
 \end{frame}
 
-\begin{frame}{Sáu giai đoạn từ đặc trưng ảnh đến khung canvas}
+\begin{frame}{Pipeline sáu giai đoạn từ ảnh gốc đến khung canvas}
 \begin{figure}
 \centering
 \begin{tikzpicture}[
   stage/.style={draw=blue!60,fill=blue!7,rounded corners=2pt,align=center,
-    minimum height=9mm,text width=2.75cm,font=\small}, node distance=5mm and 7mm,
+    minimum height=11.5mm,text width=3.65cm,font=\scriptsize,
+    execute at begin node=\setlength{\lineskiplimit}{-\maxdimen}},
+  stageb/.style={stage,minimum height=14.5mm},
+  grouplabel/.style={font=\scriptsize,text=black!70},
+  node distance=6.5mm and 7mm,
   link/.style={-{Stealth[length=2mm]},thick}]
-\node[stage] (s1) {S1 Tiền xử lý};
-\node[stage,right=of s1] (s2) {S2 Keypoint};
-\node[stage,right=of s2] (s3) {S3 Descriptor};
-\node[stage,below=of s3] (s4) {S4 Matching};
-\node[stage,left=of s4] (s5) {S5 Homography};
-\node[stage,left=of s5] (s6) {S6 Warp \& hòa trộn};
-\draw[link] (s1)--(s2); \draw[link] (s2)--(s3); \draw[link] (s3)--(s4);
-\draw[link] (s4)--(s5); \draw[link] (s5)--(s6);
+\node[stage] (s1) {{\small\strut S1 Tiền xử lý}\\[3pt]\strut Ảnh xám, Gaussian};
+\node[stage,right=of s1] (s2) {{\small\strut S2 Keypoint}\\[3pt]\strut FAST-9, NMS, top-K};
+\node[stage,right=of s2] (s3) {{\small\strut S3 Descriptor}\\[3pt]\strut BRIEF 256-bit};
+\node[stageb,below=of s3] (s4) {{\small\strut S4 Matching}\\[3pt]\strut Hamming (brute-force),\\\strut Lowe's ratio test};
+\node[stageb,left=of s4] (s5) {{\small\strut S5 Homography}\\[3pt]\strut MSAC RANSAC,\\\strut DLT + Jacobi SVD};
+\node[stageb,left=of s5] (s6) {{\small\strut S6 Warp \& hòa trộn}\\[3pt]\strut Chiếu ngược, \mbox{bilinear},\\\strut hòa trộn 50/50};
+\draw[link] (s1)--(s2);
+\draw[link] (s2)--(s3);
+\draw[link] (s3)--(s4);
+\draw[link] (s4)--(s5);
+\draw[link] (s5)--(s6);
+\node[grouplabel,above=2mm of s2] {Độc lập trên từng ảnh A và B};
+\node[grouplabel,below=2mm of s5] {Kết hợp dữ liệu từ cả hai ảnh};
 \end{tikzpicture}
-\caption{Kiến trúc pipeline 6 giai đoạn từ tiền xử lý đến kết xuất panorama.}
+\caption{Kiến trúc pipeline 6 giai đoạn.}
 \end{figure}
-
-\begin{itemize}
-\item S1--S3 xử lý độc lập trên từng ảnh A và B; S4--S6 kết hợp dữ liệu từ cả hai ảnh.
-\item S1 chuyển ảnh xám và làm mượt Gaussian. S2 phát hiện góc FAST-9 (kèm NMS và chọn top-K), S3 tính descriptor BRIEF 256-bit.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Khớp đặc trưng, ước lượng hình học và kết xuất}
-\begin{itemize}
-\item S4: Khớp descriptor nhị phân bằng khoảng cách Hamming (brute-force) và lọc cặp mơ hồ qua Lowe's ratio test.
-\item S5: Lấy mẫu 4 cặp khớp cho mỗi giả thuyết MSAC RANSAC, chấm điểm homography ứng viên và khớp lại trên toàn bộ inlier (DLT + Jacobi SVD).
-\item S6: Tính biên canvas, chiếu ngược pixel đầu ra về ảnh gốc, lấy mẫu bilinear trên B và hòa trộn vùng chồng lấn bằng trung bình 50/50.
-\end{itemize}
-\medskip
-\small Homography giả định cảnh nằm trên một mặt phẳng hoặc camera chủ yếu xoay; hiệu ứng parallax mạnh hay hoa văn lặp vẫn có thể gây lỗi căn chỉnh.
+\vspace{-4pt}
+\small Homography giả định cảnh phẳng hoặc camera chủ yếu xoay; parallax mạnh hay hoa văn lặp có thể gây lỗi căn chỉnh.
 \end{frame}
 
 \begin{frame}{Một pipeline, sáu phiên bản (V0--V5)}

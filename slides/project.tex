@@ -64,7 +64,7 @@
     minimum height=11.5mm,text width=3.65cm,font=\scriptsize},
   stageb/.style={stage,minimum height=14.5mm},
   grouplabel/.style={font=\scriptsize,text=black!70},
-  node distance=7.5mm and 7mm,
+  node distance=6.5mm and 7mm,
   link/.style={-{Stealth[length=2mm]},thick}]
 \node[stage] (s1) {{\small S1 Tiền xử lý}\\[2.5pt]Ảnh xám, Gaussian};
 \node[stage,right=of s1] (s2) {{\small S2 Keypoint}\\[2.5pt]FAST-9, NMS, top-K};
@@ -77,12 +77,12 @@
 \draw[link] (s3)--(s4);
 \draw[link] (s4)--(s5);
 \draw[link] (s5)--(s6);
-\node[grouplabel,above=2.5mm of s2] {Độc lập trên từng ảnh A và B};
-\node[grouplabel,below=2.5mm of s5] {Kết hợp dữ liệu từ cả hai ảnh};
+\node[grouplabel,above=2mm of s2] {Độc lập trên từng ảnh A và B};
+\node[grouplabel,below=2mm of s5] {Kết hợp dữ liệu từ cả hai ảnh};
 \end{tikzpicture}
 \caption{Kiến trúc pipeline 6 giai đoạn.}
 \end{figure}
-\medskip
+\vspace{-4pt}
 \small Homography giả định cảnh phẳng hoặc camera chủ yếu xoay; parallax mạnh hay hoa văn lặp có thể gây lỗi căn chỉnh.
 \end{frame}
 

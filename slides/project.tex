@@ -164,7 +164,116 @@ V5 & Thực thi bất đồng bộ hai CUDA stream cho H2D + S1--S3. \\
 \input{performance.tex}
 
 \section{Các tối ưu chính và bài học rút ra}
-\begin{frame}{Chu trình APOD: tối ưu theo điểm nghẽn đo được}
+
+\begin{frame}{Tối ưu V4: gộp kết xuất canvas trong một lượt}
+\small V2 xét nhiều giả thuyết $H$ song song. V3 giảm chi phí chấm điểm và giải hệ ở S5.
+\medskip
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.60\textwidth}
+\textbf{V3: ba thao tác kết xuất}\par\medskip
+\begin{tikzpicture}[>=Stealth,font=\small,
+  pass/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=0.8cm,text width=1.85cm}]
+\node[pass] (clear) at (0,0) {Xóa nền\\memset};
+\node[pass] (copy) at (2.65,0) {Chép A};
+\node[pass] (gather) at (5.3,0) {Lấy mẫu B\\và trộn};
+\draw[->,thick] (clear) -- (copy);
+\draw[->,thick] (copy) -- (gather);
+\node[align=center,text=blue!65!black] at (2.65,-1) {$\Downarrow$\quad V4: một lượt kết xuất};
+\node[draw=blue!65!black,fill=blue!6,text width=6.5cm,align=center,minimum height=1cm] at (2.65,-2) {Một thread / pixel đầu ra\\Chiếu ngược $\rightarrow$ \mbox{bilinear}\\Hòa trộn $\rightarrow$ ghi RGB};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.36\textwidth}
+\textbf{Nguồn hợp lệ theo tọa độ}\par\medskip
+\small
+\begin{tabular}{cc@{\quad}l}
+\toprule
+A & B & Pixel đầu ra \\
+\midrule
+1 & 0 & $C_A$ \\
+0 & 1 & $C_B$ \\
+1 & 1 & $(C_A+C_B)/2$ \\
+0 & 0 & $(0,0,0)$ \\
+\bottomrule
+\end{tabular}
+\medskip\par
+Pixel đen trong ảnh gốc vẫn là dữ liệu hợp lệ.
+\end{column}
+\end{columns}
+\medskip
+\small Hình học canvas, phép nội suy song tuyến tính và quy tắc làm tròn giữ nguyên từ V3.
+\end{frame}
+
+\begin{frame}{Tối ưu V5: xử lý song song bằng hai CUDA stream}
+\small
+Trên \texttt{site2/large}, đoạn từ lần chép ảnh đầu tiên đến khi sẵn sàng ghép cặp chiếm
+\textbf{21,44\%} tổng thời gian trong phép đo riêng trên V4 (P10-T01).
+\medskip
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small,
+  work/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=0.75cm,text width=2.6cm}]
+\node[work] (pa) at (0.85,1) {\textbf{Ảnh A}\\Chép, lọc ảnh\\và tìm ứng viên};
+\node[work] (pb) at (0.85,-0.65) {\textbf{Ảnh B}\\Chép, lọc ảnh\\và tìm ứng viên};
+\node[work,text width=2cm] (sa) at (5,1) {Chọn điểm\\và mô tả A};
+\node[work,text width=2cm] (sb) at (5,-0.65) {Chọn điểm\\và mô tả B};
+\draw[->,thick] (pa) -- node[above,font=\scriptsize] {có số đếm} (sa);
+\draw[->,thick] (pb) -- node[above,font=\scriptsize] {có số đếm} (sb);
+\node[work,text width=1.8cm] (join) at (8.2,0.175) {Chờ đủ\\cả A và B};
+\node[work,text width=2cm] (down) at (11.3,0.175) {Ghép cặp S4\\rồi S5, S6\\và chép về CPU};
+\draw[->,thick] (sa.east) -- ++(0.45,0) |- (join.west);
+\draw[->,thick] (sb.east) -- ++(0.45,0) |- (join.west);
+\draw[->,thick] (join) -- (down);
+\end{tikzpicture}
+\end{center}
+\smallskip
+\textbf{Đối chứng trong V5.} Chạy lần lượt và chạy hai stream dùng cùng kernel, cùng cách sắp xếp và cùng cấu trúc bộ đệm.
+\par\medskip
+\textbf{Khi so V5 với V4.} V5 còn sắp xếp các nhóm điểm trong bộ nhớ dùng chung của block.
+\end{frame}
+
+\begin{frame}{Hai bài học khi đánh giá một tối ưu GPU}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.47\textwidth}
+\begin{block}{V4 \quad Đo đủ các thao tác}
+Một lượt kết xuất thay cho ba thao tác.
+\medskip\par
+Bộ đếm DRAM của V3 chỉ gồm chép A và lấy mẫu B. Phép đo còn thiếu bước xóa nền.
+\end{block}
+\end{column}
+\begin{column}{0.47\textwidth}
+\begin{block}{V5 \quad Đo đến khi có kết quả}
+Hai ảnh có thể xử lý đồng thời trước S4.
+\medskip\par
+Sau điểm chờ vẫn còn ghép cặp, ước lượng $H$, kết xuất và chép ảnh về CPU.
+\end{block}
+\end{column}
+\end{columns}
+\bigskip
+\textbf{Giới hạn.} Trên cặp ảnh khó, GPU có thể tái hiện cả chỗ ghép lệch của bản CPU.
+\end{frame}
+
+\begin{frame}{Tài liệu tham khảo}
+\scriptsize
+\begin{thebibliography}{9}
+\bibitem{bt601} ITU-R Recommendation BT.601-7 (2011). \emph{Studio encoding parameters of digital television} (hệ số chuyển ảnh xám S1).
+\bibitem{fast9} Rosten, E. \& Drummond, T. (2006). \emph{Machine learning for high-speed corner detection}, ECCV (thuật toán góc FAST-9 ở S2).
+\bibitem{brief} Calonder, M., Lepetit, V., Strecha, C., \& Fua, P. (2010). \emph{BRIEF: Binary Robust Independent Elementary Features}, ECCV (descriptor nhị phân 256-bit ở S3).
+\bibitem{lowe} Lowe, D. G. (2004). \emph{Distinctive Image Features from Scale-Invariant Keypoints}, IJCV 60(2), 91--110 (Lowe's ratio test ở S4).
+\bibitem{brown} Brown, M. \& Lowe, D. G. (2007). \emph{Automatic Panoramic Image Stitching using Invariant Features}, IJCV 74, 59--73 (RANSAC, DLT và hòa trộn ảnh).
+\bibitem{jacobi} Drmač, Z. \& Veselić, K. (2008). \emph{New Fast and Accurate Jacobi SVD Algorithm: II}, LAPACK Working Note 170 (Jacobi SVD cho DLT ở S5).
+\bibitem{szeliski} Szeliski, R. (2006). \emph{Image Alignment and Stitching: A Tutorial}, Foundations and Trends in Computer Graphics and Vision 2(1) (hệ quy chiếu, nội suy và kết xuất canvas ở S6).
+\bibitem{nvidia} NVIDIA (2025). \emph{CUDA C++ Best Practices Guide 13.0}, Nsight Systems User Guide, Nsight Compute CLI và NVTX v3.
+\end{thebibliography}
+\end{frame}
+
+\begin{frame}{Trao đổi}
+\centering
+{\usebeamercolor[fg]{structure}\LARGE Cảm ơn thầy và các bạn!}
+\par\bigskip
+{\Large Câu hỏi và thảo luận}
+\end{frame}
+
+\begin{frame}{Dự phòng | Chu trình APOD: tối ưu theo điểm nghẽn đo được}
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
   apodnode/.style={draw=blue!65!black,fill=blue!6,rounded corners=2pt,
@@ -190,7 +299,7 @@ $\rightarrow$ \textbf{V5: pre-S4}
 Chọn cơ hội cải tiến có số đo; dùng Amdahl để đặt kỳ vọng cho toàn pipeline.
 \end{frame}
 
-\begin{frame}{Tối ưu S5 (V2): song song hóa RANSAC trên GPU}
+\begin{frame}{Dự phòng | Tối ưu S5 (V2): song song hóa RANSAC trên GPU}
 \textbf{Căn cứ: S5 chiếm 90--99\% Total V1 trên 9 ca chuẩn.}
 \bigskip
 \begin{center}
@@ -219,10 +328,10 @@ Chọn cơ hội cải tiến có số đo; dùng Amdahl để đặt kỳ vọn
 \quad\textbf{Đổi thực thi:} giảm phần tuần tự; reduction và refit trên GPU.
 \medskip
 
-\scriptsize Bảng tổng hợp ở slide 13: V2/V1 GM 6,28$\times$; cùng phiên đo trên Tesla T4.
+\scriptsize Bảng tổng hợp hiệu năng V0--V5: V2/V1 GM 6,28$\times$; cùng phiên đo trên Tesla T4.
 \end{frame}
 
-\begin{frame}{Tối ưu S5 (V3): tối ưu vi kiến trúc trên GPU}
+\begin{frame}{Dự phòng | Tối ưu S5 (V3): tối ưu vi kiến trúc trên GPU}
 \textbf{Sau song song hóa: giảm chi phí cộng dồn, bộ nhớ và điều phối.}
 \bigskip
 \begin{columns}[T,onlytextwidth]
@@ -258,83 +367,7 @@ Chọn cơ hội cải tiến có số đo; dùng Amdahl để đặt kỳ vọn
 \small\textbf{Hệ quả:} đo lại toàn pipeline sau khi giảm S5; lúc này S6 cần được xem xét tiếp.
 \end{frame}
 
-\begin{frame}{Tối ưu V4: gộp kết xuất canvas trong một lượt}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.60\textwidth}
-\textbf{V3: ba thao tác kết xuất}\par\medskip
-\begin{tikzpicture}[>=Stealth,font=\small,
-  pass/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=0.8cm,text width=1.85cm}]
-\node[pass] (clear) at (0,0) {Xóa nền\\memset};
-\node[pass] (copy) at (2.65,0) {Chép A};
-\node[pass] (gather) at (5.3,0) {Lấy mẫu B\\và trộn};
-\draw[->,thick] (clear) -- (copy);
-\draw[->,thick] (copy) -- (gather);
-\node[align=center,text=blue!65!black] at (2.65,-1) {$\Downarrow$\quad V4: một lượt kết xuất};
-\node[draw=blue!65!black,fill=blue!6,text width=6.5cm,align=center,minimum height=1cm] at (2.65,-2) {Một thread / pixel đầu ra\\Chiếu ngược $\rightarrow$ \mbox{bilinear}\\Hòa trộn $\rightarrow$ ghi RGB};
-\end{tikzpicture}
-\end{column}
-\begin{column}{0.36\textwidth}
-\textbf{Nguồn hợp lệ theo tọa độ}\par\medskip
-\small
-\begin{tabular}{cc@{\quad}l}
-\toprule
-A & B & Pixel đầu ra \\
-\midrule
-1 & 0 & $C_A$ \\
-0 & 1 & $C_B$ \\
-1 & 1 & $(C_A+C_B)/2$ \\
-0 & 0 & $(0,0,0)$ \\
-\bottomrule
-\end{tabular}
-\medskip\par
-Pixel đen trong ảnh gốc vẫn là dữ liệu hợp lệ.
-\end{column}
-\end{columns}
-\medskip
-\small\textbf{Giữ nguyên:} canvas, offset, $H^{-1}$, bilinear và làm tròn.
-\par\smallskip
-\scriptsize Nghiệm thu P9: Max RGB = 0 trên các ca xuất ảnh; benchmark S6 GM 1,06$\times$.
-Ít lượt kết xuất chưa chứng minh DRAM toàn stage giảm.
-\end{frame}
-
-\begin{frame}{Tối ưu V5: xử lý song song bằng hai CUDA stream}
-\small
-\textbf{Vì sao pre-S4?} Có chi phí đã đo và A/B độc lập, dù chưa là phần lớn nhất.
-T01: \texttt{site2/large} chiếm \textbf{21,44\% Total probe}. S6 còn dư địa; V5 thử cải tiến lịch chạy A/B.
-\medskip
-\begin{center}
-\begin{tikzpicture}[>=Stealth,font=\small,
-  work/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=0.75cm,text width=2.6cm}]
-\node[work] (pa) at (1.5,1) {\textbf{Prefix A}\\H2D + S1\\S2 candidates};
-\node[work] (pb) at (1.5,-0.65) {\textbf{Prefix B}\\H2D + S1\\S2 candidates};
-\node[work,text width=2cm] (sa) at (5,1) {\textbf{Suffix A}\\top-K + S3};
-\node[work,text width=2cm] (sb) at (5,-0.65) {\textbf{Suffix B}\\top-K + S3};
-\draw[->,thick] (pa) -- node[above,font=\scriptsize] {ready} (sa);
-\draw[->,thick] (pb) -- node[above,font=\scriptsize] {ready} (sb);
-\node[work,text width=1.8cm] (join) at (8.2,0.175) {Chờ doneA/B\\Hợp nhất metadata};
-\node[work,text width=2cm] (down) at (11.3,0.175) {S4 $\rightarrow$ S5 $\rightarrow$ S6\\$\rightarrow$ D2H};
-\draw[->,thick] (sa.east) -- ++(0.45,0) |- (join.west);
-\draw[->,thick] (sb.east) -- ++(0.45,0) |- (join.west);
-\draw[->,thick] (join) -- (down);
-\end{tikzpicture}
-\end{center}
-\vspace{-0.4em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
-\small\textbf{Đối chứng lịch chạy}\\
-Dual/Seq: cùng kernel và cấu trúc bộ đệm; mỗi nhánh có scratch và pinned count riêng.
-\end{column}
-\begin{column}{0.48\textwidth}
-\small\textbf{Sort mới là thay đổi riêng}\\
-Trong tile: shared memory; merge xa: global memory. V5/V4 gồm cả sort và lịch chạy.
-\end{column}
-\end{columns}
-\medskip
-\scriptsize ready: event count\_ready hoàn tất. Nguồn: P10-T01, probe V4.
-Sơ đồ phụ thuộc, không theo tỷ lệ thời gian; overlap thực phải xem trace.
-\end{frame}
-
-\begin{frame}{Bài học tối ưu hiệu năng trên GPU}
+\begin{frame}{Dự phòng | Bài học tối ưu hiệu năng trên GPU}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.31\textwidth}
 \centering\textcolor{blue!65!black}{\textbf{Chọn phần có căn cứ}}\par\bigskip
@@ -365,7 +398,7 @@ Cùng source, cùng phiên: Total, chi phí host, VRAM.
 \end{columns}
 \end{frame}
 
-\begin{frame}{Kiểm chứng, giới hạn hiện tại và khả năng tái lập}
+\begin{frame}{Dự phòng | Kiểm chứng, giới hạn hiện tại và khả năng tái lập}
 \begin{center}
 \begin{tikzpicture}[>=Stealth,font=\small,
   check/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=1.35cm,text width=2.5cm}]
@@ -394,19 +427,5 @@ $+$ cấu hình $+$ CSV/log $+$ notebook
 Regression và memcheck chỉ xác nhận các ca đã thử, theo đúng revision.
 \end{column}
 \end{columns}
-\end{frame}
-
-\begin{frame}{Tài liệu tham khảo}
-\scriptsize
-\begin{thebibliography}{9}
-\bibitem{bt601} ITU-R Recommendation BT.601-7 (2011). \emph{Studio encoding parameters of digital television} (hệ số chuyển ảnh xám S1).
-\bibitem{fast9} Rosten, E. \& Drummond, T. (2006). \emph{Machine learning for high-speed corner detection}, ECCV (thuật toán góc FAST-9 ở S2).
-\bibitem{brief} Calonder, M., Lepetit, V., Strecha, C., \& Fua, P. (2010). \emph{BRIEF: Binary Robust Independent Elementary Features}, ECCV (descriptor nhị phân 256-bit ở S3).
-\bibitem{lowe} Lowe, D. G. (2004). \emph{Distinctive Image Features from Scale-Invariant Keypoints}, IJCV 60(2), 91--110 (Lowe's ratio test ở S4).
-\bibitem{brown} Brown, M. \& Lowe, D. G. (2007). \emph{Automatic Panoramic Image Stitching using Invariant Features}, IJCV 74, 59--73 (RANSAC, DLT và hòa trộn ảnh).
-\bibitem{jacobi} Drmač, Z. \& Veselić, K. (2008). \emph{New Fast and Accurate Jacobi SVD Algorithm: II}, LAPACK Working Note 170 (Jacobi SVD cho DLT ở S5).
-\bibitem{szeliski} Szeliski, R. (2006). \emph{Image Alignment and Stitching: A Tutorial}, Foundations and Trends in Computer Graphics and Vision 2(1) (hệ quy chiếu, nội suy và kết xuất canvas ở S6).
-\bibitem{nvidia} NVIDIA (2025). \emph{CUDA C++ Best Practices Guide 13.0}, Nsight Systems User Guide, Nsight Compute CLI và NVTX v3.
-\end{thebibliography}
 \end{frame}
 \end{document}

@@ -166,7 +166,7 @@ V5 & Thực thi bất đồng bộ hai CUDA stream cho H2D + S1--S3. \\
 \section{Các tối ưu chính và bài học rút ra}
 
 \begin{frame}{Tối ưu V4: gộp kết xuất canvas trong một lượt}
-\small V2 xét nhiều giả thuyết $H$ song song. V3 giảm chi phí chấm điểm và giải hệ ở S5.
+\small V2 thử nhiều ma trận $H$ song song, còn V3 rút ngắn thời gian chấm điểm và giải hệ. Khi đo lại trên \texttt{site2/large}, nhóm thấy dựng ảnh đã tốn nhiều thời gian hơn tìm $H$.
 \medskip
 
 \begin{columns}[T,onlytextwidth]
@@ -197,17 +197,16 @@ A & B & Pixel đầu ra \\
 \bottomrule
 \end{tabular}
 \medskip\par
-Pixel đen trong ảnh gốc vẫn là dữ liệu hợp lệ.
+Ở vùng chồng lấp, mỗi ảnh góp một nửa màu đầu ra, kể cả khi pixel của một ảnh có màu đen.
 \end{column}
 \end{columns}
 \medskip
-\small Hình học canvas, phép nội suy song tuyến tính và quy tắc làm tròn giữ nguyên từ V3.
+\small V4 vẫn dùng khung ảnh, phép nội suy song tuyến tính và cách làm tròn như V3.
 \end{frame}
 
 \begin{frame}{Tối ưu V5: xử lý song song bằng hai CUDA stream}
 \small
-Trên \texttt{site2/large}, đoạn từ lần chép ảnh đầu tiên đến khi sẵn sàng ghép cặp chiếm
-\textbf{21,44\%} tổng thời gian trong phép đo riêng trên V4 (P10-T01).
+Trong phép đo riêng trên V4 với \texttt{site2/large}, từ lúc bắt đầu chép ảnh lên GPU đến khi sẵn sàng ghép cặp mất \textbf{21,44\%} tổng thời gian. Trong đoạn này, hai ảnh có thể xử lý độc lập.
 \medskip
 \begin{center}
 \begin{tikzpicture}[>=Stealth,font=\small,
@@ -226,30 +225,30 @@ Trên \texttt{site2/large}, đoạn từ lần chép ảnh đầu tiên đến k
 \end{tikzpicture}
 \end{center}
 \smallskip
-\textbf{Đối chứng trong V5.} Chạy lần lượt và chạy hai stream dùng cùng kernel, cùng cách sắp xếp và cùng cấu trúc bộ đệm.
+\textbf{Đối chứng trong V5:} Nhóm giữ nguyên kernel và cấu trúc bộ đệm, rồi so thời gian xử lý hai ảnh lần lượt với thời gian chạy trên hai stream.
 \par\medskip
-\textbf{Khi so V5 với V4.} V5 còn sắp xếp các nhóm điểm trong bộ nhớ dùng chung của block.
+\textbf{So sánh với V4:} V5 còn dùng bộ nhớ chung trong mỗi block để sắp xếp điểm. Chênh lệch giữa hai phiên bản vì vậy bao gồm cả thay đổi này.
 \end{frame}
 
 \begin{frame}{Hai bài học khi đánh giá một tối ưu GPU}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.47\textwidth}
-\begin{block}{V4 \quad Đo đủ các thao tác}
-Một lượt kết xuất thay cho ba thao tác.
+\begin{block}{V4: Bộ đếm đã đo những gì?}
+V4 gộp ba thao tác dựng ảnh thành một lượt. Khi so lưu lượng DRAM, nhóm thấy số đo của V3 chỉ tính bước chép ảnh A và lấy mẫu ảnh B.
 \medskip\par
-Bộ đếm DRAM của V3 chỉ gồm chép A và lấy mẫu B. Phép đo còn thiếu bước xóa nền.
+Vì còn thiếu bước xóa nền, nhóm chưa thể kết luận rằng V4 đọc ghi ít dữ liệu hơn trong toàn bộ bước dựng ảnh.
 \end{block}
 \end{column}
 \begin{column}{0.47\textwidth}
-\begin{block}{V5 \quad Đo đến khi có kết quả}
-Hai ảnh có thể xử lý đồng thời trước S4.
+\begin{block}{V5: Người dùng chờ bao lâu?}
+Hai stream giúp GPU xử lý đồng thời hai ảnh trước bước ghép cặp. Sau đó, GPU vẫn phải ghép cặp, tìm ma trận $H$ và dựng ảnh.
 \medskip\par
-Sau điểm chờ vẫn còn ghép cặp, ước lượng $H$, kết xuất và chép ảnh về CPU.
+Vì vậy, để biết cả pipeline nhanh hơn bao nhiêu, nhóm đo đến khi ảnh kết quả đã về tới CPU.
 \end{block}
 \end{column}
 \end{columns}
 \bigskip
-\textbf{Giới hạn.} Trên cặp ảnh khó, GPU có thể tái hiện cả chỗ ghép lệch của bản CPU.
+\textbf{Giới hạn:} Ở cặp ảnh khó, kết quả GPU khớp từng pixel với bản CPU nhưng lan can vẫn bị ghép lệch. Vì vậy, nhóm còn kiểm tra trực tiếp ảnh đầu ra.
 \end{frame}
 
 \begin{frame}{Tài liệu tham khảo}

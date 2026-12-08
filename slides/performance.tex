@@ -63,11 +63,11 @@ Tổng pipeline (ms) & 81,05 & 63,51 \\
 \end{columns}
 \end{frame}
 
-\begin{frame}{Bằng chứng Nsight V4: gộp lượt S6 và đánh đổi bộ nhớ}
+\begin{frame}{Hiệu năng và profiling V4: gộp lượt S6}
 \begin{center}
 \vspace{-6pt}
-\includegraphics[width=.66\linewidth]{generated/ncu-v4.png}\\[1pt]
-{\scriptsize Hình: Lưu lượng DRAM đọc và ghi từ Nsight Compute cho S6 giữa V3 và V4 trên các ca tiêu biểu.}
+\includegraphics[width=.63\linewidth]{generated/v4-bench-stacked.png}\\[1pt]
+{\scriptsize Hình: Thời gian benchmark (không profiler) của V3 và V4 trên \texttt{site2/large}, tách riêng S6 và phần còn lại của pipeline.}
 \end{center}
 \vspace{-6pt}
 \begin{columns}[T,onlytextwidth]
@@ -86,11 +86,11 @@ V4 & \texttt{render\_canvas} (1 lượt) & 32,54 & 27,49 \\
 {\scriptsize Bỏ \texttt{cudaMemset} (100,1 MB) và \texttt{copy\_a}; NSYS chậm do overhead profiler, benchmark S6 còn 27,49 ms (GM 9 ca: S6 1,06$\times$, tổng 1,03$\times$, thắng 6/9 ca).}
 \end{column}
 \begin{column}{0.46\textwidth}
-{\scriptsize\textbf{Nsight Compute (DRAM \& L2)}}
+{\scriptsize\textbf{Nsight Compute (\texttt{render\_canvas}, \texttt{site2/large})}}
 \scriptsize
 \begin{itemize}
-\item Trên \texttt{site2/large}, DRAM đọc + ghi ở kernel mẫu tăng +26,0\% (310,8 $\rightarrow$ 391,7 MB); L2 hit giảm 76,2\% $\rightarrow$ 70,8\%.
-\item Phạm vi đo khác nhau: cột V3 cộng \texttt{copy\_a} + \texttt{gather\_b} (chưa tính \texttt{cudaMemset}), còn V4 lấy mẫu trên 1 kernel gộp.
+\item Compute (SM) throughput đạt 85,4\% và achieved occupancy 91,0\% (38 thanh ghi/thread), trong khi DRAM throughput chỉ 1,67\% mức đỉnh.
+\item Kernel S6 chủ yếu bị giới hạn bởi tính toán FP64 trên Tesla T4 (tỷ lệ FP32:FP64 là 32:1, L2 hit 70,8\%), nên gộp lượt bộ nhớ chỉ mang lại mức tăng tốc nhẹ.
 \end{itemize}
 \end{column}
 \end{columns}

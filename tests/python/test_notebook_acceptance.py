@@ -1,4 +1,4 @@
-# Authors: Le Ha Thanh Chuong (23120195)
+# Authors: Le Ha Thanh Chuong (23120195), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
 import argparse
@@ -36,7 +36,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_colab_wrapper_is_output_free_and_syntactically_valid(self):
         import ast
         import nbformat as nbf
-        path = Path(__file__).resolve().parents[2] / "Group16_P11_T06_Acceptance.ipynb"
+        path = Path(__file__).resolve().parents[2] / "experiments" / "Group16_P11_T06_Acceptance.ipynb"
         if not path.is_file():
             self.skipTest("Colab wrapper is not in this snapshot")
         n = nbf.read(path, as_version=4)

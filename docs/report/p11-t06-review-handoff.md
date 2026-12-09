@@ -62,7 +62,7 @@ Các kiểm tra còn thiếu thuộc T4 acceptance, không bị che bởi kết 
 
 Trước nghiệm thu cuối vẫn cần chọn source thực chạy, Run all fresh T4, đo V0–V5 cùng phiên, kiểm output/CSV/manifest/geometry evidence phù hợp SHA, gallery/cặp mẫu, từng số trong lời văn và render toàn bộ PDF cuối. Các tài liệu tổng kết raw V5 nếu được bàn giao sau cần cập nhật minh bạch và chạy lại đối chiếu.
 
-Handoff ZIP mới được tạo sau commit cuối tại `build/p11-t06-review/Group16_P11_T06_Source.zip` kèm JSON sidecar. ZIP không được commit. Dùng [notebook điều phối](../../Group16_P11_T06_Acceptance.ipynb) và [runbook](p11-t06-colab-runbook.md); ZIP cũ giữ như lịch sử.
+Handoff ZIP mới được tạo sau commit cuối tại `build/p11-t06-review/Group16_P11_T06_Source.zip` kèm JSON sidecar. ZIP không được commit. Dùng [notebook điều phối](../../experiments/Group16_P11_T06_Acceptance.ipynb) và [runbook](p11-t06-colab-runbook.md); ZIP cũ giữ như lịch sử.
 
 ## Proposed Pull Request
 

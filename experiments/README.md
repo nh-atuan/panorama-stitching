@@ -15,6 +15,7 @@ Notebook báo cáo cuối kỳ chính thức dùng để nộp bài nằm ở th
 | P8 (V3) | [Group16_P8_V3_Verification.ipynb](Group16_P8_V3_Verification.ipynb) | Nghiệm thu pipeline V3, contract CLI/CSV và memcheck | [p8-v3-verification.md](../docs/report/p8-v3-verification.md) |
 | P9 (V4) | [Group16_P9_V4_Verification.ipynb](Group16_P9_V4_Verification.ipynb) | Nghiệm thu pipeline V4, đối chiếu parity V0–V4 và memcheck | [p9-v4-verification.md](../docs/report/p9-v4-verification.md) |
 | P10 (V5) | [Group16_P10_V5_Verification.ipynb](Group16_P10_V5_Verification.ipynb) | Nghiệm thu pipeline V5 (`dual`/`sequential`) và memcheck | [p10-v5-verification.md](../docs/report/p10-v5-verification.md) |
+| P11 (Final Notebook) | [Group16_P11_T06_Acceptance.ipynb](Group16_P11_T06_Acceptance.ipynb) | Điều phối nghiệm thu `Run all` và xuất PDF trên Colab T4 cho `Group16_Final.ipynb` | [p11-t06-final-acceptance.md](../docs/report/p11-t06-final-acceptance.md) |
 
 ## 2. Benchmark, profiling và probe APOD
 

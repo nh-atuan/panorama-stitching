@@ -3,7 +3,6 @@
   "description": "Verified Nsight Systems (NSYS), Nsight Compute (NCU), and regression/memcheck evidence extracted from Group 16 official reports on Google Colab NVIDIA Tesla T4 (sm_75).",
   "v1_bottleneck": {
     "date": "2026-11-06",
-    "source_report": "docs/report/4.1-v1-profiling-and-bottlenecks.md",
     "note": "NCU kernel profiling on Tesla T4 (sm_75); standalone kernel profiles paired with full-pipeline timing revealed S5 RANSAC as the dominant end-to-end bottleneck.",
     "ncu_kernels": [
       {
@@ -26,7 +25,6 @@
   },
   "v2_profiling": {
     "date": "2026-11-10",
-    "source_report": "docs/report/p7-t03-v2-apod.md",
     "scope": "4 trace NSYS (site1/small, site1/medium, site1/large, site2/large) và 8 report NCU cho compute_hypotheses, refit_homography.",
     "caveat": "Mỗi trace NSYS gồm 1 warm-up + 1 lượt đo (126 launch compute_hypotheses); dùng tỷ trọng % để nhận diện điểm nghẽn, không so trực tiếp ms với benchmark 5 runs.",
     "nsys_kernels": [
@@ -74,8 +72,6 @@
   },
   "v3_profiling": {
     "date": "2026-11-16",
-    "source_sha": "b3c79d7",
-    "source_report": "docs/report/p8-t03-v3-apod.md",
     "scope": "5 cấu hình NSYS (1 warm-up + 1 run) và NCU --launch-count 1 so sánh trực tiếp V2 → V3.",
     "caveat": "NCU lấy mẫu 1 launch đầu của compute_hypotheses tại site1/medium; tỷ lệ stall là tỷ lệ mẫu PC-sampling, không phải tỷ lệ thời gian kernel.",
     "nsys_compare": [
@@ -129,7 +125,6 @@
   },
   "v4_profiling": {
     "date": "2026-11-19",
-    "source_report": "docs/report/p9-t05-v4-apod.md",
     "scope": "8 trace NSYS và 12 report NCU trên 4 cấu hình (site1/small, site1/large, site2/large, site3/large).",
     "caveat": "NCU của V3 chỉ cộng copy_a_kernel và gather_b_kernel, không bao gồm cudaMemsetAsync xóa canvas (100,1 MB ở site2/large), nên chưa kết luận được tổng DRAM cả stage S6 tăng hay giảm.",
     "nsys_s6": [
@@ -151,10 +146,8 @@
   },
   "v5_profiling": {
     "date": "2026-11-23",
-    "source_sha": "26c8f24",
-    "source_report": "docs/report/p10-t05-v5-apod.md",
     "scope": "9 trace NSYS (V4, V5 Sequential, V5 Dual) trên 3 cấu hình large.",
-    "caveat": "Trace NSYS này đo trên revision 26c8f24 trước khi bổ sung shared-memory bitonic sort ở S2; lượt benchmark live bên dưới chạy đối chứng trực tiếp sequential vs dual trên mã nguồn hiện tại.",
+    "caveat": "Trace NSYS này đo trên bản V5 trước khi bổ sung shared-memory bitonic sort ở S2; lượt benchmark live bên dưới chạy đối chứng trực tiếp sequential vs dual trên mã nguồn hiện tại.",
     "nsys_overlap": [
       {"config": "site1/large", "mode": "V4", "h2d_to_s4_ms": "13,444", "overlap_ms": "0,000", "overlap_pct": "0,0%", "streams": 1, "peak_vram_mib": "238,37"},
       {"config": "site1/large", "mode": "V5 Sequential", "h2d_to_s4_ms": "15,439", "overlap_ms": "0,000", "overlap_pct": "0,0%", "streams": 3, "peak_vram_mib": "302,67"},
@@ -169,8 +162,6 @@
     "vram_delta_mib": "+64,30"
   },
   "freeze_verification": {
-    "source_report": "docs/report/p11-t02-freeze-verification.md",
-    "source_sha": "f2837a8",
     "gpu": "NVIDIA Tesla T4 (15360 MiB), Driver 580.82.07, nvcc 13.0.88 (-arch=sm_75 -std=c++11 -O2 --fmad=false)",
     "suites": [
       {"suite": "V0 (CPU tuần tự)", "count": "14 suite · 45.284 checks", "result": "PASS"},

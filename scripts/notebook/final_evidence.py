@@ -59,7 +59,7 @@ def v3_profiling_markdown(evidence=None):
     ]
     ncu_rows = [[r["metric"], r["v2"], r["v3"]] for r in data["ncu_compare_site1_medium"]]
     parts = [
-        f"*Profiling V2 → V3 trên Tesla T4 (ngày {data['date']}, source `{data['source_sha']}`):* "
+        f"*Profiling V2 → V3 trên Tesla T4 (ngày {data['date']}):* "
         f"{data['scope']} {data['caveat']}",
         _md_table(
             ["Cấu hình (NSYS)", "`compute_hypotheses` V2→V3 (ms)", "Tỷ trọng V2→V3", "Số launch", "`gather_b` V2→V3 (ms)"],
@@ -103,7 +103,7 @@ def v5_profiling_markdown(evidence=None):
         for r in data["nsys_overlap"]
     ]
     parts = [
-        f"*Profiling NSYS V5 trên Tesla T4 (ngày {data['date']}, source `{data['source_sha']}`):* "
+        f"*Profiling NSYS V5 trên Tesla T4 (ngày {data['date']}):* "
         f"{data['scope']} {data['caveat']}",
         _md_table(
             ["Cấu hình", "Chế độ", "H2D → S4 (ms)", "Chồng lấn (ms)", "Tỷ lệ chồng lấn", "Số stream", "Peak VRAM (MiB)"],
@@ -119,7 +119,7 @@ def freeze_verification_markdown(evidence=None):
     rows = [[s["suite"], s["count"], s["result"]] for s in data["suites"]]
     th = data["thresholds"]
     parts = [
-        f"*Nghiệm thu hồi quy và an toàn bộ nhớ trên {data['gpu']} (source `{data['source_sha']}`):*",
+        f"*Nghiệm thu hồi quy và an toàn bộ nhớ trên {data['gpu']}:*",
         _md_table(["Hạng mục kiểm chứng", "Phạm vi", "Kết quả"], rows),
         f"*Ngưỡng nghiệm thu:* synthetic RMSE {th['synthetic_rmse_px']}, Max {th['synthetic_max_px']}, "
         f"drift giữa phiên bản {th['version_drift_px']}, sai lệch RGB {th['rgb_tolerance']}.",

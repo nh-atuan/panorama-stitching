@@ -2,12 +2,12 @@
 # Authors: Tran Huu Kim Thanh (23120166), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
-"""Data producer, loader, tables, charts and gallery for Group16_Final.ipynb (P9-T03).
+"""Data producer, loader, tables, charts and gallery for Group16_Final.ipynb.
 
 The notebook calls these functions; it holds no copy of the code. The producer fetches the
 final dataset, builds stitch and runs one benchmark session for every version the build
-supports. The loader reads the files that run_benchmark.py writes (docs/report/
-p9-final-notebook-handoff.md) and the views turn them into Markdown tables and PNG charts.
+supports. The loader reads the files that run_benchmark.py writes and the views turn them
+into Markdown tables and PNG charts.
 No timing is measured in Python: every number comes from the stitch CSV.
 """
 
@@ -26,7 +26,7 @@ from run_benchmark import (  # noqa: E402
 )
 
 DATASET_DRIVE_URL = "https://drive.google.com/drive/folders/1_J_q5q-K1g7ZNnczTWvXBzwpOsof9ghL?usp=sharing"
-# manifest.csv of the final dataset chosen on 03/11 (docs/dataset.md, section 8.3).
+# manifest.csv SHA-256 of the final dataset.
 DATASET_MANIFEST_SHA256 = "99fc712988075326a351d0bf580405e418bb28d24d56d4cc1b31505c480bdd9d"
 CANDIDATE_VERSIONS = (0, 1, 2, 3, 4, 5)
 STAGES = [column[:-3] for column in BASE_STAGE_COLUMNS]
@@ -143,7 +143,7 @@ def version_label(version):
 
 
 class BenchmarkData:
-    """The four objects of the handoff contract, read once from one benchmark folder."""
+    """The four benchmark objects read once from one benchmark folder."""
 
     def __init__(self, root, environment, summary, speedup, failures):
         self.root = Path(root)

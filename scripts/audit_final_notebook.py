@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Authors: Le Ha Thanh Chuong (23120195)
+# Authors: Le Ha Thanh Chuong (23120195), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
 """Read-only notebook preflight. Static checks do not certify GPU execution or claims."""
@@ -27,7 +27,8 @@ ANCHORS = ("team-information", "introduction", "chosen-methods", "v0-sequential"
            "v1-basic-cuda", "optimized-versions", "final-comparison", "results-gallery",
            "conclusion", "references")
 CODE_ROLES = ("runtime-setup", "thanh-producer", "method-settings", "thanh-v0-tables",
-              "thanh-v1-tables", "thanh-v4-tables", "thanh-v5-tables",
+              "thanh-v1-tables", "thanh-v2-tables", "thanh-v3-tables",
+              "thanh-v4-tables", "thanh-v5-tables",
               "thanh-comparison-tables", "thanh-charts", "thanh-gallery")
 
 
@@ -39,7 +40,7 @@ def section_structure(cells):
         if cell.get("cell_type") != "markdown":
             continue
         source = "".join(cell.get("source", ""))
-        headings = list(re.finditer(r"^## (\d+)\. (.+)$", source, re.M))
+        headings = list(re.finditer(r"^## (\d+)\\?\. (.+)$", source, re.M))
         for heading in headings:
             number, title = int(heading[1]), heading[2].strip()
             anchors = re.findall(r'<a\s+(?:id|name)=[\'"]([^\'"]+)[\'"]\s*>', source)
@@ -58,10 +59,7 @@ def section_structure(cells):
     if positions != sorted(positions):
         problems.append("Essential code roles are out of dependency order: setup -> producer -> methods/results -> comparison -> charts -> gallery")
     return found, problems
-NOTEBOOK_ASSETS = ("slides/generated/nsys-v4.png", "slides/generated/ncu-v4.png",
-                   "slides/performance.tex", "slides/generated/v4-table.tex",
-                   "slides/generated/v5-table.tex", "slides/README.md",
-                   "slides/assets/challenge-medium-matches.jpg")
+NOTEBOOK_ASSETS = ("scripts/notebook/final_evidence.py", "scripts/notebook/final_evidence.json")
 PIN_FILES = (
     *(f"src/v{v}/v{v}_pipeline.{ 'cpp' if v == 0 else 'cu'}" for v in range(6)),
     "src/v5/v5_image_branch.h", "src/v5/v5_image_branch.cu", "src/main.cu",

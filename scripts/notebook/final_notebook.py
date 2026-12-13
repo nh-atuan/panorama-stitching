@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Authors: Tran Huu Kim Thanh (23120166)
+# Authors: Tran Huu Kim Thanh (23120166), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
 """Data producer, loader, tables, charts and gallery for Group16_Final.ipynb (P9-T03).
@@ -160,6 +160,10 @@ class BenchmarkData:
         return {(row["site"], row["size"]): row for row in self.summary
                 if row["version"] == version and row["stat"] == "average"}
 
+    def minima(self, version):
+        return {(row["site"], row["size"]): row for row in self.summary
+                if row["version"] == version and row["stat"] == "minimum"}
+
     def failure(self, version, site, size):
         return next((row for row in self.failures
                      if (row["version"], row["site"], row["size"]) == (version, site, size)), None)
@@ -230,11 +234,17 @@ def configurations(data):
     return [(site, size) for site in sites for size in SIZES]
 
 
-def stage_table(data, version):
-    """Average per-stage time in ms, with transfer and kernel totals for GPU versions."""
+def stage_table(data, version, include_min=False):
+    """Average per-stage time in ms, with optional minimum Total_ms, transfer and kernel totals."""
     gpu = version != "V0"
-    header = ["Site", "Size", *STAGES, "Total", *(["H2D", "D2H", "Kernel"] if gpu else []), "Hot stage"]
+    header = [
+        "Site", "Size", *STAGES, "Total",
+        *(["Min"] if include_min else []),
+        *(["H2D", "D2H", "Kernel"] if gpu else []),
+        "Hot stage",
+    ]
     averages = data.averages(version)
+    minima = data.minima(version) if include_min else {}
     body = []
     for site, size in configurations(data):
         row = averages.get((site, size))
@@ -244,9 +254,15 @@ def stage_table(data, version):
             body.append([site, size, *[MISSING] * (len(header) - 3), status])
             continue
         hot_share = row[PCT_COLUMNS[STAGES.index(row["hot_stage"])]]
-        body.append([site, size, *(fmt(row[column]) for column in BASE_STAGE_COLUMNS), fmt(row["Total_ms"]),
-                     *([fmt(row[column]) for column in CUDA_EXTRA_COLUMNS] if gpu else []),
-                     f"{row['hot_stage']} ({fmt(hot_share, 1)}%)"])
+        min_row = minima.get((site, size))
+        body.append([
+            site, size,
+            *(fmt(row[column]) for column in BASE_STAGE_COLUMNS),
+            fmt(row["Total_ms"]),
+            *([fmt(min_row["Total_ms"]) if min_row else MISSING] if include_min else []),
+            *([fmt(row[column]) for column in CUDA_EXTRA_COLUMNS] if gpu else []),
+            f"{row['hot_stage']} ({fmt(hot_share, 1)}%)",
+        ])
     return markdown_table(header, body)
 
 
@@ -418,3 +434,351 @@ def plot_gallery(entries, out_path):
     figure.savefig(out_path, dpi=90, bbox_inches="tight", pil_kwargs={"quality": 85})
     plt.close(figure)
     return out_path
+
+
+# ---------------------------------------------------------------- compact report views
+
+
+def version_speedup_table(data, version, prev_version=None):
+    """Compact live timing & speedup table for one GPU version, including Minimum and Geomean."""
+    averages = data.averages(version)
+    minima = data.minima(version)
+    v0_avg = data.averages("V0")
+    prev_avg = data.averages(prev_version) if prev_version and prev_version in data.versions else {}
+    prev_label = f"vs {prev_version}" if prev_version else "vs prev"
+    header = ["Site", "Size", "Avg (ms)", "Min (ms)", "vs V0", prev_label, "Kernel (ms)"]
+    body = []
+    vs_v0_std, vs_prev_std = [], []
+    for site, size in configurations(data):
+        row = averages.get((site, size))
+        if row is None:
+            failure = data.failure(version, site, size)
+            status = f"failed: {failure['error']}" if failure else "not run"
+            body.append([site, size, status, MISSING, MISSING, MISSING, MISSING])
+            continue
+        min_row = minima.get((site, size))
+        v0_row = v0_avg.get((site, size))
+        prev_row = prev_avg.get((site, size))
+        r_v0 = (v0_row["Total_ms"] / row["Total_ms"]) if (v0_row and row["Total_ms"]) else None
+        r_prev = (prev_row["Total_ms"] / row["Total_ms"]) if (prev_row and row["Total_ms"]) else None
+        if site in BENCHMARK_SITES:
+            if r_v0:
+                vs_v0_std.append(r_v0)
+            if r_prev:
+                vs_prev_std.append(r_prev)
+        body.append([
+            site, size,
+            fmt(row["Total_ms"]),
+            fmt(min_row["Total_ms"]) if min_row else MISSING,
+            fmt(r_v0, suffix="×"),
+            fmt(r_prev, suffix="×"),
+            fmt(row["Total_Kernel_ms"]),
+        ])
+    body.append([
+        "Geomean (9 chuẩn)", "—", "—", "—",
+        fmt(geomean(vs_v0_std), suffix="×"),
+        fmt(geomean(vs_prev_std), suffix="×"),
+        "—",
+    ])
+    return markdown_table(header, body)
+
+
+def compact_comparison_table(data):
+    """Horizontal V0–V5 comparison table (9 standard configs + size-group & overall Geomean)."""
+    versions = data.versions
+    avgs = {v: data.averages(v) for v in versions}
+    header = ["Size", "Site", *[f"{v} (ms)" for v in versions], f"{versions[-1]}/V0"]
+    body = []
+    for size in SIZES:
+        for site in BENCHMARK_SITES:
+            v0_ms = avgs["V0"][(site, size)]["Total_ms"]
+            cells = [fmt(avgs[v][(site, size)]["Total_ms"]) for v in versions]
+            last_ms = avgs[versions[-1]][(site, size)]["Total_ms"]
+            body.append([size, site, *cells, fmt(v0_ms / last_ms, suffix="×")])
+        # Per-size Geomean speedup vs V0 row
+        gm_cells = []
+        for v in versions:
+            if v == "V0":
+                gm_cells.append("1.00×")
+            else:
+                ratios = [avgs["V0"][(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES]
+                gm_cells.append(fmt(geomean(ratios), suffix="×"))
+        body.append([f"GM {size}", "vs V0", *gm_cells, gm_cells[-1]])
+    # Overall 9-config Geomean row
+    overall = []
+    for v in versions:
+        if v == "V0":
+            overall.append("1.00×")
+        else:
+            ratios = [
+                avgs["V0"][(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+                for s in BENCHMARK_SITES for sz in SIZES
+            ]
+            overall.append(fmt(geomean(ratios), suffix="×"))
+    body.append(["GM 9 chuẩn", "vs V0", *overall, overall[-1]])
+    return markdown_table(header, body)
+
+
+def geomean_summary_table(data):
+    """Geomean speedup vs V0 and vs previous version across the 9 standard configurations."""
+    versions = data.versions
+    avgs = {v: data.averages(v) for v in versions}
+    header = ["Phiên bản", "Small vs V0", "Medium vs V0", "Large vs V0", "GM 9 chuẩn vs V0", "GM vs bản trước"]
+    body = []
+    for idx, v in enumerate(versions):
+        row = [v]
+        for size in SIZES:
+            if v == "V0":
+                row.append("1.00×")
+            else:
+                r = [avgs["V0"][(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES]
+                row.append(fmt(geomean(r), suffix="×"))
+        if v == "V0":
+            row.extend(["1.00×", MISSING])
+        else:
+            r_all = [
+                avgs["V0"][(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+                for s in BENCHMARK_SITES for sz in SIZES
+            ]
+            prev = versions[idx - 1]
+            r_prev = [
+                avgs[prev][(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+                for s in BENCHMARK_SITES for sz in SIZES
+            ]
+            row.extend([fmt(geomean(r_all), suffix="×"), fmt(geomean(r_prev), suffix="×")])
+        body.append(row)
+    return markdown_table(header, body)
+
+
+def show_source_lines(repo_root, relative, identifiers, strip_comments=False, lang="cpp"):
+    """Return a clean fenced Markdown snippet of selected lines from `relative`."""
+    lines = (Path(repo_root) / relative).read_text(encoding="utf-8").splitlines()
+    picked = []
+    for item in identifiers:
+        matches = [(num, line) for num, line in enumerate(lines, 1) if item in line]
+        if not matches:
+            raise ValueError(f"{relative}: missing source statement {item!r}")
+        num, text = matches[0]
+        if strip_comments and "//" in text:
+            text = text.split("//", 1)[0].rstrip()
+        picked.append(f"{num:>4} | {text.strip()}")
+    return f"**`{relative}`**\n```{lang}\n" + "\n".join(picked) + "\n```"
+
+
+def show_source_block(repo_root, relative, start_pattern, max_lines=32, lang="cpp"):
+    """Return a contiguous fenced Markdown block starting at `start_pattern` from `relative`."""
+    lines = (Path(repo_root) / relative).read_text(encoding="utf-8").splitlines()
+    start_idx = next((i for i, line in enumerate(lines) if start_pattern in line), None)
+    if start_idx is None:
+        raise ValueError(f"{relative}: missing start pattern {start_pattern!r}")
+    end_idx = min(len(lines), start_idx + max_lines)
+    # Trim cleanly at closing top-level brace if found after start
+    depth = 0
+    seen_brace = False
+    for i in range(start_idx, end_idx):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if "{" in lines[i]:
+            seen_brace = True
+        if seen_brace and depth <= 0:
+            end_idx = i + 1
+            break
+    body = [f"{i + 1:>4} | {lines[i]}" for i in range(start_idx, end_idx)]
+    return f"**`{relative}` (dòng {start_idx + 1}–{end_idx})**\n```{lang}\n" + "\n".join(body) + "\n```"
+
+
+def run_v5_schedule_comparison(repo_root, stitch, dataset_dir, out_dir, runs=5):
+    """Run live V5 sequential vs dual comparison with --v5-detail-csv on the 9 standard configs."""
+    from run_benchmark import parse_version_csv
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary_path = out_dir / "v5_schedule_comparison.csv"
+    rows = []
+    for size in SIZES:
+        for site in BENCHMARK_SITES:
+            left, right = input_paths(dataset_dir, site, size)
+            rec = {"site": site, "size": size}
+            for mode in ("sequential", "dual"):
+                detail_csv = out_dir / f"v5_{mode}_{site}_{size}_detail.csv"
+                out_img = out_dir / f"v5_{mode}_{site}_{size}.jpg"
+                cmd = [
+                    str(stitch), str(left), str(right), str(out_img),
+                    "--version", "5", "--runs", str(runs),
+                    "--v5-schedule", mode, "--v5-detail-csv", str(detail_csv),
+                ]
+                proc = subprocess.run(cmd, cwd=repo_root, capture_output=True, text=True)
+                if proc.returncode != 0:
+                    raise NotebookDataError(f"V5 {mode} failed on {site}/{size}: {proc.stderr.strip()}")
+                parsed = parse_version_csv(proc.stdout, runs=runs, version=5)
+                rec[f"total_{mode}_avg"] = parsed["average"]["Total_ms"]
+                rec[f"total_{mode}_min"] = parsed["minimum"]["Total_ms"]
+                with detail_csv.open(encoding="utf-8", newline="") as f:
+                    drows = list(csv.DictReader(f))
+                rec[f"pres4_{mode}_avg"] = sum(float(r["PreS4_ms"]) for r in drows) / len(drows)
+            rec["dual_vs_seq"] = rec["total_sequential_avg"] / rec["total_dual_avg"]
+            rec["pres4_speedup"] = rec["pres4_sequential_avg"] / rec["pres4_dual_avg"]
+            rows.append(rec)
+    fieldnames = [
+        "site", "size", "total_sequential_avg", "total_sequential_min",
+        "total_dual_avg", "total_dual_min", "dual_vs_seq",
+        "pres4_sequential_avg", "pres4_dual_avg", "pres4_speedup",
+    ]
+    with summary_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+    return rows
+
+
+def load_v5_schedule_comparison(out_dir):
+    path = Path(out_dir) / "v5_schedule_comparison.csv"
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8", newline="") as f:
+        return [
+            {k: v if k in ("site", "size") else float(v) for k, v in row.items()}
+            for row in csv.DictReader(f)
+        ]
+
+
+def v5_schedule_table(rows):
+    """Format the live V5 sequential vs dual ablation table with Geomean."""
+    if not rows:
+        return "*Chưa có dữ liệu đối chứng V5 sequential vs dual.*"
+    header = [
+        "Size", "Site", "V5 Seq Avg (ms)", "V5 Dual Avg (ms)", "Dual/Seq",
+        "Pre-S4 Seq (ms)", "Pre-S4 Dual (ms)", "Pre-S4 ×",
+    ]
+    body = [
+        [
+            r["size"], r["site"],
+            fmt(r["total_sequential_avg"]), fmt(r["total_dual_avg"]),
+            fmt(r["dual_vs_seq"], suffix="×"),
+            fmt(r["pres4_sequential_avg"]), fmt(r["pres4_dual_avg"]),
+            fmt(r["pres4_speedup"], suffix="×"),
+        ]
+        for r in rows
+    ]
+    body.append([
+        "GM 9 chuẩn", "—", "—", "—",
+        fmt(geomean(r["dual_vs_seq"] for r in rows), suffix="×"),
+        "—", "—",
+        fmt(geomean(r["pres4_speedup"] for r in rows), suffix="×"),
+    ])
+    return markdown_table(header, body)
+
+
+def plot_stage_speedups_log(data, out_dir):
+    """Plot per-stage speedup vs V0 on a log10 scale across GPU versions (readable for S4 and S5/S6)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gpu_versions = [v for v in data.versions if v != "V0"]
+    v0_avg = data.averages("V0")
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.4), sharey=True)
+    x = np.arange(len(STAGES))
+    width = 0.78 / max(1, len(gpu_versions))
+    colors = ["#64748b", "#3b82f6", "#0ea5e9", "#10b981", "#f59e0b"]
+
+    for ax, size in zip(axes, SIZES):
+        for idx, v in enumerate(gpu_versions):
+            v_avg = data.averages(v)
+            vals = []
+            for col in BASE_STAGE_COLUMNS:
+                ratios = [v0_avg[(s, size)][col] / v_avg[(s, size)][col] for s in BENCHMARK_SITES if v_avg[(s, size)][col] > 0]
+                vals.append(geomean(ratios) or 1.0)
+            offset = (idx - (len(gpu_versions) - 1) / 2) * width
+            ax.bar(x + offset, vals, width, label=v, color=colors[idx % len(colors)])
+        ax.set_yscale("log")
+        ax.axhline(1.0, color="#334155", linewidth=0.8, linestyle="--")
+        ax.set_xticks(x)
+        ax.set_xticklabels(STAGES)
+        ax.set_title(f"Stage speedup vs V0 · {size} (GM 3 site)")
+        ax.grid(axis="y", which="both", linestyle=":", alpha=0.5)
+    axes[0].set_ylabel("Speedup vs V0 (thang log)")
+    axes[0].legend(loc="upper left", ncol=len(gpu_versions), fontsize=8, frameon=True)
+    fig.tight_layout()
+    path = out_dir / "stage_speedup_log.png"
+    fig.savefig(path, dpi=130, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_best_breakdown(data, version, out_dir):
+    """Stacked stage breakdown including H2D and D2H, with actual Total_ms marker for overlap clarity."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    avgs = data.averages(version)
+    cols = ["H2D_ms", *BASE_STAGE_COLUMNS, "D2H_ms"] if version != "V0" else list(BASE_STAGE_COLUMNS)
+    labels = ["H2D", *STAGES, "D2H"] if version != "V0" else list(STAGES)
+    colors = ["#94a3b8", "#3b82f6", "#06b6d4", "#10b981", "#eab308", "#ef4444", "#8b5cf6", "#475569"]
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.4), sharey=False)
+    x = np.arange(len(SIZES))
+    for ax, site in zip(axes, BENCHMARK_SITES):
+        bottom = np.zeros(len(SIZES))
+        for col, lbl, clr in zip(cols, labels, colors):
+            vals = np.array([avgs[(site, sz)][col] for sz in SIZES], dtype=float)
+            ax.bar(x, vals, bottom=bottom, width=0.55, label=lbl, color=clr)
+            bottom += vals
+        totals = [avgs[(site, sz)]["Total_ms"] for sz in SIZES]
+        ax.plot(x, totals, color="#111827", marker="D", markersize=6, linewidth=1.5, linestyle="--", label="Total_ms thực đo")
+        ax.set_xticks(x)
+        ax.set_xticklabels(SIZES)
+        ax.set_title(f"{site} · {version}")
+        ax.set_ylabel("Thời gian (ms)")
+        ax.grid(axis="y", linestyle=":", alpha=0.5)
+    axes[0].legend(loc="upper left", fontsize=7.8, ncol=2, frameon=True)
+    title = f"Phân rã thời gian từng stage + H2D/D2H của {version}"
+    if version == "V5":
+        title += " (lưu ý: H2D và S1–S3 cộng hai stream chồng lấn nên tổng cột có thể lớn hơn Total_ms)"
+    fig.suptitle(title, fontsize=10.5)
+    fig.tight_layout()
+    path = out_dir / f"stage_breakdown_{version.lower()}.png"
+    fig.savefig(path, dpi=130, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def verify_live_parity(data):
+    """Check dimensions and max RGB channel diff of V1–V5 live panoramas against V0 on standard sites."""
+    from PIL import Image
+    import numpy as np
+
+    gpu_versions = [v for v in data.versions if v != "V0"]
+    header = ["Phiên bản", "Cấu hình chuẩn khớp kích thước", "Max RGB delta vs V0 (9 chuẩn)", "Trạng thái challenge"]
+    body = []
+    for v in gpu_versions:
+        v_num = v[1:]
+        same_dims = 0
+        max_rgb = 0
+        for site in BENCHMARK_SITES:
+            for size in SIZES:
+                p0 = data.root / "v0" / site / f"{size}_panorama.jpg"
+                pv = data.root / f"v{v_num}" / site / f"{size}_panorama.jpg"
+                if not (p0.is_file() and pv.is_file()):
+                    continue
+                with Image.open(p0) as i0, Image.open(pv) as iv:
+                    a0 = np.asarray(i0.convert("RGB"), dtype=np.int16)
+                    av = np.asarray(iv.convert("RGB"), dtype=np.int16)
+                if a0.shape == av.shape:
+                    same_dims += 1
+                    diff = int(np.max(np.abs(a0 - av)))
+                    if diff > max_rgb:
+                        max_rgb = diff
+        ch_fails = [f"{r['size']}:{r['error']}" for r in data.failures if r["version"] == v and r["site"] == CHALLENGE_SITE]
+        ch_ok = [sz for sz in SIZES if (CHALLENGE_SITE, sz) in data.averages(v)]
+        ch_summary = ", ".join([*(f"{sz}:Success" for sz in ch_ok), *ch_fails]) or "—"
+        body.append([v, f"{same_dims}/9", f"{max_rgb} mức/kênh", ch_summary])
+    return markdown_table(header, body)

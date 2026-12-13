@@ -129,7 +129,7 @@ Nếu các nguồn mâu thuẫn nhau, agent phải dừng phần việc bị ả
 8. Cột "Phần việc chung" trong bảng phân vai chỉ ghi các phần việc chung đã có task đến giai đoạn hiện tại; không ghi trước phần việc của các giai đoạn sau hay của V1-V3. Mỗi ô ghi ngắn gọn theo mảng việc, không kèm mã task và không liệt kê chi tiết như tên file. Không ghi vào cột này các việc thuộc stage của chính người đó (ví dụ công cụ kiểm thử của stage); thành viên không có phần việc chung thì để trống.
 9. Không chỉ định người duyệt hay quy trình duyệt trong tài liệu của Nhóm. Với vấn đề cần quyết định chung, ghi "báo lại cho cả Nhóm để cùng quyết định".
 10. Không đưa quy định về việc sử dụng công cụ AI vào tài liệu quản lý dự án của Nhóm.
-11. Mọi con số trong lời văn của notebook phải xuất hiện trong output của notebook. Notebook build từ chính `src/`, không chép code vào cell bằng `%%writefile`.
+11. Mọi con số trong lời văn của notebook phải xuất hiện và khớp chính xác với bảng, biểu đồ hoặc output do cell code xuất ra. Notebook build từ chính `src/`, không chép code vào cell bằng `%%writefile`.
 12. Khi dùng agent để viết báo cáo, file markdown hoặc cell markdown trong notebook, agent phải đọc trước trang [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) và tránh các dấu hiệu được liệt kê ở đó, để câu chữ tự nhiên như người viết. Sau khi viết xong, agent rà lại văn bản theo trang này và sửa các chỗ còn dấu hiệu.
 
 ### 7.1 Quy ước cho slide thuyết trình (Beamer)

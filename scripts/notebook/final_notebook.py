@@ -444,9 +444,9 @@ def version_speedup_table(data, version, prev_version=None):
     averages = data.averages(version)
     minima = data.minima(version)
     v0_avg = data.averages("V0")
-    prev_avg = data.averages(prev_version) if prev_version and prev_version in data.versions else {}
-    prev_label = f"vs {prev_version}" if prev_version else "vs prev"
-    header = ["Site", "Size", "Avg (ms)", "Min (ms)", "vs V0", prev_label, "Kernel (ms)"]
+    show_prev = bool(prev_version and prev_version != "V0" and prev_version in data.versions)
+    prev_avg = data.averages(prev_version) if show_prev else {}
+    header = ["Site", "Size", "Avg (ms)", "Min (ms)", "vs V0", *([f"vs {prev_version}"] if show_prev else []), "Kernel (ms)"]
     body = []
     vs_v0_std, vs_prev_std = [], []
     for site, size in configurations(data):
@@ -454,7 +454,7 @@ def version_speedup_table(data, version, prev_version=None):
         if row is None:
             failure = data.failure(version, site, size)
             status = f"failed: {failure['error']}" if failure else "not run"
-            body.append([site, size, status, MISSING, MISSING, MISSING, MISSING])
+            body.append([site, size, status, *[MISSING] * (len(header) - 3)])
             continue
         min_row = minima.get((site, size))
         v0_row = v0_avg.get((site, size))
@@ -471,13 +471,13 @@ def version_speedup_table(data, version, prev_version=None):
             fmt(row["Total_ms"]),
             fmt(min_row["Total_ms"]) if min_row else MISSING,
             fmt(r_v0, suffix="×"),
-            fmt(r_prev, suffix="×"),
+            *([fmt(r_prev, suffix="×")] if show_prev else []),
             fmt(row["Total_Kernel_ms"]),
         ])
     body.append([
         "Geomean (9 chuẩn)", "—", "—", "—",
         fmt(geomean(vs_v0_std), suffix="×"),
-        fmt(geomean(vs_prev_std), suffix="×"),
+        *([fmt(geomean(vs_prev_std), suffix="×")] if show_prev else []),
         "—",
     ])
     return markdown_table(header, body)

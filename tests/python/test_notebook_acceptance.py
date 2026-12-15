@@ -117,11 +117,12 @@ class AcceptanceTests(unittest.TestCase):
                 with patch.dict(os.environ, {"GROUP16_DATASET_DIR": str(folder / "dataset")}), contextlib.redirect_stdout(io.StringIO()):
                     exec(compile(by_id["runtime-setup"].source, "runtime-setup", "exec"), scope)
                     from notebook import final_evidence as fe, final_notebook as fn
-                    scope.update(fn=fn, fe=fe, EVIDENCE=fe.load_evidence(),
-                                 HTML=lambda x: x, SVG=lambda x: x, Markdown=lambda x: x, display=lambda *a, **k: None)
+                    scope.update(fn=fn, fe=fe, PROFILING={"nsys": {}, "ncu": {}}, CHART_DIR=Path(folder) / "charts",
+                                 HTML=lambda x: x, SVG=lambda x: x, Image=lambda **k: k, Markdown=lambda x: x,
+                                 display=lambda *a, **k: None)
                     for role in ("pipeline-diagram", "method-settings", "v0-code", "v1-code",
-                                 "v1-profiling", "regression-verification", "v2-profiling",
-                                 "v3-profiling", "v4-profiling", "v5-profiling"):
+                                 "v1-profiling", "v2-profiling", "v3-profiling",
+                                 "v4-profiling", "v5-profiling", "v5-nsys-timeline"):
                         exec(compile(by_id[role].source, role, "exec"), scope)
                 self.assertEqual(scope["SOURCE_REF"], pin)
                 self.assertEqual(n.metadata.group16_acceptance.source_sha, pin)

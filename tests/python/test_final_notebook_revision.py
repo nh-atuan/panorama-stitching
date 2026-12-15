@@ -44,7 +44,7 @@ class FinalNotebookRevisionTests(unittest.TestCase):
                 self.assertIsNone(cell["execution_count"])
                 self.assertEqual(cell["metadata"].get("cellView"), "form")
                 self.assertIn("hide_input", cell["metadata"].get("tags", []))
-                if cell["id"] not in ("runtime-setup", "thanh-producer"):
+                if cell["id"] not in ("runtime-setup", "thanh-producer", "v5-nsys-timeline"):
                     self.assertEqual(src.count("display("), 1, f"Cell {cell['id']} should emit a single focused output")
 
     def test_colab_and_zip_compatibility(self):
@@ -82,18 +82,26 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         v0_snip = fn.show_source_lines(ROOT, "src/v0/v0_pipeline.cpp", ("v0_preprocess(", "v0_warp_blend("))
         self.assertIn("```cpp", v0_snip)
 
-    def test_pipeline_diagram_and_evidence_bundle_render(self):
-        ev = fe.load_evidence()
+    def test_pipeline_diagram_and_live_profiling_helpers_render(self):
+        self.assertFalse((ROOT / "scripts/notebook/final_evidence.json").exists())
+        empty_prof = {"nsys": {}, "ncu": {}}
         for render in (
-            fe.v1_profiling_markdown, fe.v2_profiling_markdown, fe.v3_profiling_markdown,
-            fe.v4_profiling_markdown, fe.v5_profiling_markdown, fe.freeze_verification_markdown,
+            fe.v1_live_profiling_html, fe.v2_live_profiling_html, fe.v3_live_profiling_html,
+            fe.v4_live_profiling_html, fe.v5_live_profiling_html,
         ):
-            self.assertIn("|", render(ev))
-        for render in (
-            fe.v1_profiling_html, fe.v2_profiling_html, fe.v3_profiling_html,
-            fe.v4_profiling_html, fe.v5_profiling_html, fe.freeze_verification_html,
-        ):
-            self.assertIn("<table", render(ev))
+            out = render(empty_prof)
+            self.assertIsInstance(out, str)
+            self.assertTrue(out.strip())
+        ncu_sample = (
+            '==PROF== Connected\n'
+            '"ID","Process ID","Kernel Name","Metric Name","Metric Unit","Metric Value"\n'
+            '"0","1","compute_hypotheses(int)","Achieved Occupancy","%","37.77"\n'
+            '"0","1","compute_hypotheses(int)","Compute (SM) Throughput","%","34.32"\n'
+            '"0","1","compute_hypotheses(int)","Registers Per Thread","register/thread","120"\n'
+        )
+        parsed = fe.parse_ncu_csv(ncu_sample)
+        self.assertIn("compute_hypotheses", parsed)
+        self.assertAlmostEqual(parsed["compute_hypotheses"]["metrics"]["Achieved Occupancy"]["num"], 37.77)
         svg = fe.pipeline_diagram_svg()
         self.assertIn("<svg", svg)
         self.assertIn("S6 → Panorama", svg)

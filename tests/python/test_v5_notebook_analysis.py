@@ -21,15 +21,12 @@ class V5NotebookAnalysisTests(unittest.TestCase):
         cls.notebook = json.loads((ROOT / "Group16_Final.ipynb").read_text(encoding="utf-8"))
         cls.cells = cls.notebook["cells"]
         cls.sources = {c["id"]: "".join(c["source"]) for c in cls.cells}
-        cls.evidence = fe.load_evidence()
 
-    def test_bundled_evidence_covers_v1_to_v5_and_freeze(self):
-        for key in ("v1_bottleneck", "v2_profiling", "v3_profiling", "v4_profiling", "v5_profiling", "freeze_verification"):
-            self.assertIn(key, self.evidence)
-        self.assertEqual(len(self.evidence["v4_profiling"]["nsys_s6"]), 4)
-        self.assertEqual(len(self.evidence["v4_profiling"]["ncu_dram"]), 4)
-        self.assertEqual(len(self.evidence["v5_profiling"]["nsys_overlap"]), 9)
-        self.assertEqual(self.evidence["v5_profiling"]["vram_delta_mib"], "+64,30")
+    def test_no_static_historical_evidence_and_live_profiling_wired(self):
+        self.assertFalse((ROOT / "scripts/notebook/final_evidence.json").exists())
+        self.assertIn("fe.run_live_profiling", self.sources["thanh-producer"])
+        self.assertIn("fe.v5_live_profiling_html", self.sources["v5-profiling"])
+        self.assertIn("fe.plot_v5_nsys_timeline", self.sources["v5-nsys-timeline"])
 
     def test_v5_prose_separates_sort_and_concurrency(self):
         prose = self.sources["v5"] + "\n" + self.sources["v5-analysis"]

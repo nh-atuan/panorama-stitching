@@ -59,7 +59,7 @@ def section_structure(cells):
     if positions != sorted(positions):
         problems.append("Essential code roles are out of dependency order: setup -> producer -> methods/results -> comparison -> charts -> gallery")
     return found, problems
-NOTEBOOK_ASSETS = ("scripts/notebook/final_evidence.py", "scripts/notebook/final_evidence.json")
+NOTEBOOK_ASSETS = ("scripts/notebook/final_evidence.py",)
 PIN_FILES = (
     *(f"src/v{v}/v{v}_pipeline.{ 'cpp' if v == 0 else 'cu'}" for v in range(6)),
     "src/v5/v5_image_branch.h", "src/v5/v5_image_branch.cu", "src/main.cu",

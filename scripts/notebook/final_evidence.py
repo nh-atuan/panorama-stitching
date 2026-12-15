@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from notebook.final_notebook import (  # noqa: E402
-    STYLE_ACCENT, STYLE_BEST, STYLE_HOT, STYLE_SUMMARY, STYLE_WARN, fmt, render_html_table,
+    STYLE_ACCENT, STYLE_BEST, STYLE_HOT, STYLE_SUMMARY, STYLE_WARN, fmt, markdown_table, render_html_table,
 )
 from run_benchmark import input_paths  # noqa: E402
 
@@ -658,8 +658,172 @@ def v5_live_profiling_html(profiling):
     return "".join(parts)
 
 
+def _ncu_summary_row_md(label, ncu_rec):
+    k = _first_ncu_kernel(ncu_rec)
+    if not k:
+        reason = (ncu_rec or {}).get("reason", "không khả dụng")
+        return [label, "—", "—", "—", "—", "—", reason]
+    occ = _metric(k, ("Achieved Occupancy",), 2, "%")
+    sm = _metric(k, ("Compute (SM) Throughput",), 2, "%")
+    dram = _metric(k, ("DRAM Throughput", "Memory Throughput"), 2, "%")
+    regs = _metric(k, ("Registers Per Thread",), 0)
+    grid_block = f"{_metric(k, ('Grid Size',), 0)} / {_metric(k, ('Block Size',), 0)}"
+    dur = _metric(k, ("Duration",), 2)
+    return [label, f"`{k['kernel']}`", occ, sm, dram, regs, f"{grid_block} ({dur})"]
+
+
+def v1_live_profiling_markdown(profiling):
+    """Default Markdown live NSYS + NCU profiling tables for V1 on site1/medium."""
+    parts = []
+    nsys = profiling.get("nsys", {}).get("v1_site1_medium")
+    if nsys and nsys.get("status") == "ok":
+        rows = [[f"`{k['name']}`", str(k["launches"]), fmt(k["total_ms"]), f"{k['share_pct']:.1f}%"] for k in nsys["kernels"][:6]]
+        parts.append(markdown_table(["Kernel (NSYS · V1 · site1/medium)", "Số launch", "Tổng thời gian (ms)", "Tỷ trọng kernel"], rows))
+    else:
+        parts.append("*NSYS chưa khả dụng trong môi trường này.*")
+
+    ncu = profiling.get("ncu", {}).get("v1_s5")
+    if ncu and ncu.get("status") == "ok":
+        parts.append(markdown_table(
+            ["Cấu hình (NCU)", "Kernel S5", "Achieved occupancy", "SM throughput", "DRAM throughput", "Reg/thread", "Grid / Block (Duration)"],
+            [_ncu_summary_row_md("V1 · site1/medium", ncu)],
+        ))
+    elif ncu:
+        parts.append(f"*NCU V1 chưa thu được: {ncu.get('reason', 'không khả dụng')}*")
+    return "\n\n".join(parts)
+
+
+def v2_live_profiling_markdown(profiling):
+    """Default Markdown live NSYS + NCU profiling tables for V2 on site1/medium."""
+    parts = []
+    nsys = profiling.get("nsys", {}).get("v2_site1_medium")
+    if nsys and nsys.get("status") == "ok":
+        rows = [[f"`{k['name']}`", str(k["launches"]), fmt(k["total_ms"]), f"{k['share_pct']:.1f}%"] for k in nsys["kernels"][:6]]
+        parts.append(markdown_table(["Kernel (NSYS · V2 · site1/medium)", "Số launch", "Tổng thời gian (ms)", "Tỷ trọng kernel"], rows))
+    else:
+        parts.append("*NSYS chưa khả dụng trong môi trường này.*")
+
+    ncu = profiling.get("ncu", {}).get("v2_s5")
+    if ncu and ncu.get("status") == "ok":
+        parts.append(markdown_table(
+            ["Cấu hình (NCU)", "Kernel S5", "Achieved occupancy", "SM throughput", "DRAM throughput", "Reg/thread", "Grid / Block (Duration)"],
+            [_ncu_summary_row_md("V2 · site1/medium", ncu)],
+        ))
+    elif ncu:
+        parts.append(f"*NCU V2 chưa thu được: {ncu.get('reason', 'không khả dụng')}*")
+    return "\n\n".join(parts)
+
+
+def v3_live_profiling_markdown(profiling):
+    """Default Markdown live NSYS + NCU comparison V2 -> V3 on site1/medium."""
+    parts = []
+    n2 = profiling.get("nsys", {}).get("v2_site1_medium")
+    n3 = profiling.get("nsys", {}).get("v3_site1_medium")
+    if n2 and n3 and n2.get("status") == "ok" and n3.get("status") == "ok":
+        k2, k3 = _find_kernel_row(n2, "compute_hypotheses"), _find_kernel_row(n3, "compute_hypotheses")
+        if k2 and k3:
+            rows = [
+                ["V2 (lô 32 block)", str(k2["launches"]), fmt(k2["total_ms"]), f"{k2['share_pct']:.1f}%", fmt(n2["total_kernel_ms"])],
+                ["V3 (lô 128 block)", str(k3["launches"]), fmt(k3["total_ms"]), f"{k3['share_pct']:.1f}%", fmt(n3["total_kernel_ms"])],
+            ]
+            parts.append(markdown_table(
+                ["Phiên bản (NSYS · site1/medium)", "Số launch compute_hypotheses", "Thời gian compute_hypotheses (ms)", "Tỷ trọng kernel", "Tổng kernel (ms)"],
+                rows,
+            ))
+    else:
+        parts.append("*NSYS V2/V3 chưa sẵn sàng trong môi trường này.*")
+
+    c2 = profiling.get("ncu", {}).get("v2_s5")
+    c3 = profiling.get("ncu", {}).get("v3_s5")
+    if c2 and c3 and c2.get("status") == "ok" and c3.get("status") == "ok":
+        parts.append(markdown_table(
+            ["Phiên bản (NCU)", "Kernel S5", "Achieved occupancy", "SM throughput", "DRAM throughput", "Reg/thread", "Grid / Block (Duration)"],
+            [_ncu_summary_row_md("V2 · site1/medium", c2), _ncu_summary_row_md("V3 · site1/medium", c3)],
+        ))
+    elif c3:
+        parts.append(f"*NCU V2 → V3 chưa thu được: {c3.get('reason', 'không khả dụng')}*")
+    return "\n\n".join(parts)
+
+
+def v4_live_profiling_markdown(profiling):
+    """Default Markdown live NSYS + NCU S6 comparison V3 -> V4 on site2/large."""
+    parts = []
+    n3 = profiling.get("nsys", {}).get("v3_site2_large")
+    n4 = profiling.get("nsys", {}).get("v4_site2_large")
+    if n3 and n4 and n3.get("status") == "ok" and n4.get("status") == "ok":
+        s3, s4 = n3["s6"], n4["s6"]
+        parts.append(markdown_table(
+            ["Cấu hình (NSYS · S6)", "V3 memset (ms)", "V3 copy_a (ms)", "V3 gather_b (ms)", "V3 tổng 3 lượt (ms)", "V4 render_canvas (ms)"],
+            [["site2/large", fmt(s3["clear_ms"], 3), fmt(s3["copy_a_ms"], 3), fmt(s3["gather_b_ms"], 3), fmt(s3["v3_sum_ms"], 3), fmt(s4["render_ms"], 3)]],
+        ))
+    else:
+        parts.append("*NSYS V3/V4 trên site2/large chưa sẵn sàng trong môi trường này.*")
+
+    c_copy = profiling.get("ncu", {}).get("v3_s6_copy_a")
+    c_gather = profiling.get("ncu", {}).get("v3_s6_gather_b")
+    c_render = profiling.get("ncu", {}).get("v4_s6_render")
+    if c_copy and c_gather and c_render and all(x.get("status") == "ok" for x in (c_copy, c_gather, c_render)):
+        rows = []
+        for tag, rec in (("V3 · copy_a_kernel", c_copy), ("V3 · gather_b_kernel", c_gather), ("V4 · render_canvas_kernel", c_render)):
+            k = _first_ncu_kernel(rec)
+            rows.append([
+                tag,
+                _metric(k, ("Achieved Occupancy",), 2, "%"),
+                _metric(k, ("Registers Per Thread",), 0),
+                _metric(k, ("lts__t_sector_hit_rate.pct", "L2 Hit Rate"), 2, "%"),
+                fmt(_bytes_mb(k, ("dram__bytes_read.sum",))),
+                fmt(_bytes_mb(k, ("dram__bytes_write.sum",))),
+            ])
+        parts.append(markdown_table(
+            ["Kernel S6 (NCU · site2/large)", "Achieved occupancy", "Reg/thread", "L2 Hit Rate", "DRAM đọc (MB)", "DRAM ghi (MB)"],
+            rows,
+        ))
+        parts.append("*Lưu ý: NCU không bao phủ bước `cudaMemsetAsync` xóa canvas của V3; số liệu phản ánh các kernel CUDA được lấy mẫu trực tiếp.*")
+    elif c_render:
+        parts.append(f"*NCU S6 V3 → V4 chưa thu được: {c_render.get('reason', 'không khả dụng')}*")
+    return "\n\n".join(parts)
+
+
+def v5_live_profiling_markdown(profiling):
+    """Default Markdown live NSYS overlap & Peak VRAM + NCU S2 bitonic tables for V5."""
+    parts = []
+    nsys_map = profiling.get("nsys", {})
+    rows = []
+    for site in ("site1", "site2", "site3"):
+        for mode_label, key in (
+            ("V4 (1 stream)", f"v4_{site}_large"),
+            ("V5 Sequential", f"v5_seq_{site}_large"),
+            ("V5 Dual (2 stream)", f"v5_dual_{site}_large"),
+        ):
+            rec = nsys_map.get(key)
+            if not rec or rec.get("status") != "ok":
+                continue
+            p = rec["pres4"]
+            rows.append([
+                f"{site}/large", mode_label,
+                fmt(p["h2d_to_s4_ms"], 3), fmt(p["overlap_ms"], 3),
+                f"{p['overlap_pct']:.1f}%", str(p["active_streams"]),
+                fmt(p["peak_vram_mib"], 2),
+            ])
+    if rows:
+        parts.append(markdown_table(
+            ["Cấu hình (NSYS)", "Chế độ", "H2D → S4 (ms)", "Chồng lấn (ms)", "Tỷ lệ chồng lấn", "Stream Pre-S4", "Peak VRAM (MiB)"],
+            rows,
+        ))
+    else:
+        parts.append("*NSYS V5 chưa sẵn sàng trong môi trường này.*")
+
+    c_bit = profiling.get("ncu", {}).get("v5_s2_bitonic")
+    if c_bit and c_bit.get("status") == "ok":
+        parts.append(markdown_table(
+            ["Cấu hình (NCU)", "Kernel S2", "Achieved occupancy", "SM throughput", "DRAM throughput", "Reg/thread", "Grid / Block (Duration)"],
+            [_ncu_summary_row_md("V5 · S2 shared bitonic", c_bit)],
+        ))
+    return "\n\n".join(parts)
+
+
 def plot_v5_nsys_timeline(profiling, out_dir):
-    """Plot a two-panel GPU stream timeline directly from live V5 Sequential & V5 Dual NSYS SQLite traces."""
+    """Plot a minimalist two-panel GPU stream timeline directly from live V5 NSYS SQLite traces."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -672,8 +836,11 @@ def plot_v5_nsys_timeline(profiling, out_dir):
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    color_map = {"memcpy": "#0284c7", "kernel": "#0d9488", "memset": "#f59e0b"}
-    label_map = {"memcpy": "H2D / D2H Memcpy", "kernel": "CUDA Kernel (S1–S3)", "memset": "Memset"}
+    style_map = {
+        "memcpy": ("#94a3b8", None, "H2D / D2H Memcpy"),
+        "kernel": ("#1e3a8a", None, "CUDA Kernel (S1–S3)"),
+        "memset": ("#cbd5e1", "///", "Memset"),
+    }
 
     fig, axes = plt.subplots(2, 1, figsize=(13.6, 4.9), sharex=True, gridspec_kw={"height_ratios": [1.0, 1.35]})
     fig.patch.set_facecolor("white")
@@ -690,17 +857,18 @@ def plot_v5_nsys_timeline(profiling, out_dir):
         y_map = {sid: idx for idx, sid in enumerate(streams)}
         for op in ops:
             kind = op["kind"]
-            lbl = label_map[kind] if kind not in seen_legend else None
+            clr, hatch, text_lbl = style_map.get(kind, ("#64748b", None, kind))
+            lbl = text_lbl if kind not in seen_legend else None
             seen_legend.add(kind)
             ax.barh(
                 y_map[op["stream"]], max(0.03, op["dur_ms"]), left=op["start_ms"],
-                height=0.46, color=color_map.get(kind, "#64748b"), edgecolor="white", linewidth=0.35,
-                alpha=0.90, label=lbl,
+                height=0.46, color=clr, hatch=hatch, edgecolor="white", linewidth=0.35,
+                alpha=0.92, label=lbl,
             )
         s4_ms = p["h2d_to_s4_ms"]
-        ax.axvline(s4_ms, color="#dc2626", linestyle="--", linewidth=1.35)
+        ax.axvline(s4_ms, color="#334155", linestyle="--", linewidth=1.3)
         ax.text(s4_ms + max_x * 0.012, max(0, len(streams) - 1) * 0.5, f"S4 bắt đầu\n{s4_ms:.2f} ms",
-                color="#b91c1c", fontsize=8.3, fontweight="bold", va="center", ha="left")
+                color="#0f172a", fontsize=8.3, fontweight="bold", va="center", ha="left")
         ax.set_yticks(range(len(streams)))
         ax.set_yticklabels([f"Stream {sid}" for sid in streams], fontsize=8.8, fontweight="bold", color="#1e293b")
         ax.set_ylim(-0.55, max(0.55, len(streams) - 0.45))
@@ -712,7 +880,7 @@ def plot_v5_nsys_timeline(profiling, out_dir):
         ax.spines["right"].set_visible(False)
         ax.spines["left"].set_color("#cbd5e1")
         ax.spines["bottom"].set_color("#cbd5e1")
-        ax.grid(axis="x", linestyle="--", linewidth=0.6, color="#cbd5e1", alpha=0.7)
+        ax.grid(axis="x", linestyle=":", linewidth=0.65, color="#cbd5e1", alpha=0.8)
         ax.set_axisbelow(True)
         ax.set_xlim(0, max_x)
 
@@ -751,7 +919,7 @@ def pipeline_diagram_svg():
   </defs>
 
   <rect x="136" y="42" width="434" height="196" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1" stroke-dasharray="5,4"/>
-  <text x="148" y="58" font-size="10.5" fill="#64748b" font-style="italic">Hai nhánh S1–S3 độc lập trước S4 (V5 chạy song song trên 2 CUDA stream)</text>
+  <text x="148" y="58" font-size="10.5" fill="#64748b" font-style="italic">Hai nhánh S1–S3 độc lập trước S4</text>
 
   <path d="M 64 72 L 64 20 L 896 20 L 896 108" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#arr-muted)"/>
   <rect x="424" y="10" width="132" height="18" rx="4" fill="#ffffff"/>
@@ -840,7 +1008,7 @@ def plot_pipeline_diagram(out_path):
         facecolor="#f8fafc", edgecolor="#cbd5e1", linewidth=1.0, linestyle="--",
     )
     ax.add_patch(group)
-    ax.text(1.70, 2.92, "Hai nhánh S1–S3 độc lập trước S4 (V5 chạy song song trên 2 CUDA stream)",
+    ax.text(1.70, 2.92, "Hai nhánh S1–S3 độc lập trước S4",
             ha="left", va="top", fontsize=7.6, color="#64748b", style="italic")
 
     def box(x, y, w, h, title, sub="", fc="#ffffff", ec="#334155", lw=1.1, tc="#0f172a", sc="#475569"):

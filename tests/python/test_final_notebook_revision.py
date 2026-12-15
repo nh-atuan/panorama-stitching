@@ -34,6 +34,7 @@ class FinalNotebookRevisionTests(unittest.TestCase):
             self.assertEqual(markdown.count(f'id="{anchor}"'), 1)
         toc_targets = re.findall(r"\]\(#([a-z0-9-]+)\)", self.sources["title"])
         self.assertGreaterEqual(len(toc_targets), 20)
+        self.assertNotIn("- 6.1.", self.sources["title"])
         for target in toc_targets:
             self.assertEqual(markdown.count(f'id="{target}"'), 1, f"Missing/duplicate anchor for TOC target #{target}")
         for cell in self.cells:
@@ -86,8 +87,8 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         self.assertFalse((ROOT / "scripts/notebook/final_evidence.json").exists())
         empty_prof = {"nsys": {}, "ncu": {}}
         for render in (
-            fe.v1_live_profiling_html, fe.v2_live_profiling_html, fe.v3_live_profiling_html,
-            fe.v4_live_profiling_html, fe.v5_live_profiling_html,
+            fe.v1_live_profiling_markdown, fe.v2_live_profiling_markdown, fe.v3_live_profiling_markdown,
+            fe.v4_live_profiling_markdown, fe.v5_live_profiling_markdown,
         ):
             out = render(empty_prof)
             self.assertIsInstance(out, str)
@@ -105,6 +106,7 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         svg = fe.pipeline_diagram_svg()
         self.assertIn("<svg", svg)
         self.assertIn("S6 → Panorama", svg)
+        self.assertNotIn("V5", svg)
         with tempfile.TemporaryDirectory() as tmp:
             img = fe.plot_pipeline_diagram(Path(tmp) / "pipeline.png")
             self.assertTrue(img.is_file())

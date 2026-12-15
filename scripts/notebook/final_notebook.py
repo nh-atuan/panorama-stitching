@@ -1234,19 +1234,23 @@ def verify_live_parity_html(data):
     return render_html_table(headers, body, align=align, cell_styles=cell_styles)
 
 
-# ---------------------------------------------------------------- publication-grade charts
+# ---------------------------------------------------------------- publication-grade minimalist charts
 
 STAGE_PALETTE = {
-    "H2D": "#94a3b8",
-    "S1": "#38bdf8",
-    "S2": "#14b8a6",
-    "S3": "#22c55e",
-    "S4": "#f59e0b",
-    "S5": "#ef4444",
-    "S6": "#6366f1",
-    "D2H": "#475569",
+    "H2D": ("#e2e8f0", None),
+    "S1": ("#cbd5e1", None),
+    "S2": ("#94a3b8", None),
+    "S3": ("#e2e8f0", "///"),
+    "S4": ("#64748b", None),
+    "S5": ("#1e3a8a", None),
+    "S6": ("#475569", None),
+    "D2H": ("#0f172a", None),
 }
-SIZE_PALETTE = {"small": "#64748b", "medium": "#0284c7", "large": "#1d4ed8"}
+SIZE_STYLE = {
+    "small": {"color": "#94a3b8", "ls": ":", "marker": "s", "lw": 1.8},
+    "medium": {"color": "#475569", "ls": "--", "marker": "^", "lw": 2.0},
+    "large": {"color": "#1e3a8a", "ls": "-", "marker": "o", "lw": 2.4},
+}
 SIZE_DISPLAY = {"small": "Small (720p)", "medium": "Medium (1080p)", "large": "Large (4K)"}
 
 
@@ -1257,12 +1261,12 @@ def _style_axis(ax, grid_axis="y"):
     ax.spines["bottom"].set_color("#cbd5e1")
     ax.tick_params(colors="#334155", labelsize=9)
     if grid_axis:
-        ax.grid(axis=grid_axis, linestyle="--", linewidth=0.6, color="#cbd5e1", alpha=0.7)
+        ax.grid(axis=grid_axis, linestyle=":", linewidth=0.65, color="#cbd5e1", alpha=0.8)
         ax.set_axisbelow(True)
 
 
 def plot_speedup_evolution(data, out_dir):
-    """Two-panel chart: (left) Geomean speedup trajectory V1->V5 with min-max site bands,
+    """Minimalist two-panel chart: (left) Geomean speedup trajectory V1->V5 across resolutions,
     (right) horizontal dumbbell V1 -> V5 across the 9 standard configurations."""
     import matplotlib
 
@@ -1277,60 +1281,64 @@ def plot_speedup_evolution(data, out_dir):
     avgs = {v: data.averages(v) for v in gpu_versions}
     best_v = gpu_versions[-1]
 
-    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(14.4, 4.9), gridspec_kw={"width_ratios": [1.3, 1.05]})
+    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(14.4, 4.8), gridspec_kw={"width_ratios": [1.28, 1.05]})
     fig.patch.set_facecolor("white")
 
-    # Left panel: Line + min-max ribbon across V1 -> V5
+    # Left panel: Clean monochrome + 1 ink-blue accent lines across V1 -> V5
     x = np.arange(len(gpu_versions))
     series = {}
     for size in SIZES:
-        gms, mins, maxs = [], [], []
-        for v in gpu_versions:
-            ratios = [v0_avg[(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES]
-            gms.append(geomean(ratios))
-            mins.append(min(ratios))
-            maxs.append(max(ratios))
-        series[size] = (gms, mins, maxs)
-        clr = SIZE_PALETTE[size]
-        ax_l.fill_between(x, mins, maxs, color=clr, alpha=0.10)
+        gms = [
+            geomean([v0_avg[(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES])
+            for v in gpu_versions
+        ]
+        series[size] = gms
+        st = SIZE_STYLE[size]
         ax_l.plot(
-            x, gms, color=clr, marker="o", markersize=6.5, linewidth=2.3,
-            markeredgecolor="white", markeredgewidth=1.0, label=SIZE_DISPLAY[size],
+            x, gms, color=st["color"], linestyle=st["ls"], marker=st["marker"],
+            markersize=6.2, linewidth=st["lw"], markeredgecolor="white", markeredgewidth=0.9,
+            label=SIZE_DISPLAY[size],
         )
 
-    max_y = max(
-        v0_avg[(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
-        for v in gpu_versions for s in BENCHMARK_SITES for sz in SIZES
-    ) * 1.10
-    ax_l.set_ylim(-max_y * 0.05, max_y)
-    # Place direct labels with guaranteed vertical separation at each x tick
-    min_gap = max_y * 0.068
+    max_y = max(max(gms) for gms in series.values()) * 1.18
+    ax_l.set_ylim(-max_y * 0.06, max_y)
+    min_gap = max_y * 0.085
     for xi in range(len(gpu_versions)):
-        pts = sorted([(series[sz][0][xi], sz) for sz in SIZES], key=lambda t: t[0])
-        placed = []
-        for val, sz in pts:
-            y_lbl = val + (max_y * 0.032 if sz == pts[-1][1] else -max_y * 0.038)
-            if xi == 0 and sz == pts[0][1]:
-                y_lbl = max(val - max_y * 0.015, max_y * 0.005)
-            if placed and y_lbl < placed[-1] + min_gap:
-                y_lbl = placed[-1] + min_gap
-            placed.append(y_lbl)
+        pts = sorted([(series[sz][xi], sz) for sz in SIZES], key=lambda t: t[0])
+        # Compute clean non-overlapping vertical label positions
+        targets = []
+        for idx_p, (val, sz) in enumerate(pts):
+            if idx_p == 0:
+                y_lbl = val - max_y * 0.055 if xi > 0 else max(val - max_y * 0.025, -max_y * 0.02)
+            elif idx_p == len(pts) - 1:
+                y_lbl = val + max_y * 0.055
+            else:
+                y_lbl = val
+            targets.append([y_lbl, val, sz])
+        # Enforce strict minimum vertical gap bottom-up
+        for k in range(1, len(targets)):
+            if targets[k][0] < targets[k - 1][0] + min_gap:
+                targets[k][0] = targets[k - 1][0] + min_gap
+        for y_lbl, val, sz in targets:
             dx = 14 if (xi == 0 and sz != pts[-1][1]) else 0
             ha = "left" if dx > 0 else "center"
+            txt_color = "#1e3a8a" if sz == "large" else ("#334155" if sz == "medium" else "#64748b")
             ax_l.annotate(
                 f"{val:.1f}×", (xi, y_lbl), textcoords="offset points", xytext=(dx, 0),
-                ha=ha, va="center", fontsize=8.3, fontweight="bold", color=SIZE_PALETTE[sz],
+                ha=ha, va="center", fontsize=8.3, fontweight="bold" if sz == "large" else "normal",
+                color=txt_color,
+                bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.85),
             )
 
     ax_l.set_xticks(x)
     ax_l.set_xticklabels(gpu_versions, fontweight="bold")
-    ax_l.set_xlim(-0.25, len(gpu_versions) - 0.72)
+    ax_l.set_xlim(-0.28, len(gpu_versions) - 0.68)
     ax_l.set_ylabel("Geomean speedup so với V0 (×)", fontsize=9.5, color="#1e293b")
-    ax_l.set_title("Quỹ đạo tăng tốc V1 → V5 theo độ phân giải (dải mờ: min–max 3 cảnh)", fontsize=10.2, fontweight="bold", color="#0f172a", pad=10)
+    ax_l.set_title("Quỹ đạo Geomean speedup V1 → V5 theo độ phân giải", fontsize=10.2, fontweight="bold", color="#0f172a", pad=10)
     ax_l.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.5)
     _style_axis(ax_l, "y")
 
-    # Right panel: Horizontal Dumbbell V1 -> V5 on 9 standard configs
+    # Right panel: Minimalist horizontal Dumbbell V1 -> V5
     ordered = [(sz, s) for sz in ("large", "medium", "small") for s in BENCHMARK_SITES]
     y_pos = np.arange(len(ordered))
     v1_vals = [v0_avg[(s, sz)]["Total_ms"] / avgs["V1"][(s, sz)]["Total_ms"] for sz, s in ordered]
@@ -1338,14 +1346,15 @@ def plot_speedup_evolution(data, out_dir):
     max_x = max(vn_vals) * 1.18
 
     for idx, ((sz, s), v1_val, vn_val) in enumerate(zip(ordered, v1_vals, vn_vals)):
-        clr = SIZE_PALETTE[sz]
-        ax_r.plot([v1_val, vn_val], [idx, idx], color=clr, linewidth=2.2, alpha=0.55, zorder=2)
-        ax_r.scatter([v1_val], [idx], color="white", edgecolor="#64748b", s=48, linewidth=1.6, zorder=3,
+        ax_r.plot([v1_val, vn_val], [idx, idx], color="#cbd5e1", linewidth=2.0, zorder=2)
+        ax_r.scatter([v1_val], [idx], color="white", edgecolor="#64748b", s=46, linewidth=1.5, zorder=3,
                      label="V1" if idx == 0 else None)
-        ax_r.scatter([vn_val], [idx], color=clr, edgecolor="white", s=64, linewidth=1.0, zorder=4,
+        dot_clr = "#1e3a8a" if sz == "large" else ("#475569" if sz == "medium" else "#94a3b8")
+        ax_r.scatter([vn_val], [idx], color=dot_clr, edgecolor="white", s=60, linewidth=0.9, zorder=4,
                      label=best_v if idx == 0 else None)
         ax_r.text(vn_val + max_x * 0.018, idx, f"{vn_val:.1f}×", va="center", ha="left",
-                  fontsize=8.5, fontweight="bold", color=clr)
+                  fontsize=8.4, fontweight="bold" if sz == "large" else "normal",
+                  color="#1e3a8a" if sz == "large" else "#334155")
 
     for sep in (2.5, 5.5):
         ax_r.axhline(sep, color="#e2e8f0", linestyle="-", linewidth=1.0)
@@ -1366,7 +1375,7 @@ def plot_speedup_evolution(data, out_dir):
 
 
 def plot_stage_speedup_heatmap(data, out_dir):
-    """Three-panel annotated log-scale heatmap of per-stage Geomean speedup (V1-V5 x S1-S6)."""
+    """Three-panel monochrome log-scale heatmap of per-stage Geomean speedup (V1-V5 x S1-S6)."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1396,7 +1405,7 @@ def plot_stage_speedup_heatmap(data, out_dir):
     vmin = max(0.05, min(all_vals))
     vmax = max(all_vals)
     norm = LogNorm(vmin=vmin, vmax=vmax)
-    cmap = plt.get_cmap("YlGnBu")
+    cmap = plt.get_cmap("Blues")
 
     fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.2), sharey=True)
     fig.patch.set_facecolor("white")
@@ -1422,7 +1431,7 @@ def plot_stage_speedup_heatmap(data, out_dir):
                 val = mat[r_i, c_i]
                 rgba = cmap(norm(val))
                 luminance = 0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]
-                txt_color = "white" if luminance < 0.52 else "#0f172a"
+                txt_color = "white" if luminance < 0.50 else "#0f172a"
                 label = f"{val:.0f}×" if val >= 100 else (f"{val:.1f}×" if val >= 10 else f"{val:.2f}×")
                 ax.text(c_i, r_i, label, ha="center", va="center", fontsize=8.0, fontweight="bold", color=txt_color)
 
@@ -1440,7 +1449,7 @@ def plot_stage_speedup_heatmap(data, out_dir):
 
 
 def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
-    """Two-panel horizontal stacked chart: (left) 100% bottleneck shift V0->V5 at large,
+    """Minimalist two-panel horizontal stacked chart: (left) 100% bottleneck shift V0->V5 at large,
     (right) per-stage + H2D/D2H ms breakdown of `version` across all 9 standard configs."""
     import matplotlib
 
@@ -1452,7 +1461,7 @@ def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
     comp_cols = ["H2D_ms", *BASE_STAGE_COLUMNS, "D2H_ms"]
     comp_labels = ["H2D", *STAGES, "D2H"]
-    comp_colors = [STAGE_PALETTE[k] for k in comp_labels]
+    comp_styles = [STAGE_PALETTE[k] for k in comp_labels]
 
     fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(14.4, 5.0), gridspec_kw={"width_ratios": [1.05, 1.2]})
     fig.patch.set_facecolor("white")
@@ -1461,7 +1470,7 @@ def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
     versions = data.versions
     y_v = np.arange(len(versions))
     left_acc = np.zeros(len(versions))
-    for col, lbl, clr in zip(comp_cols, comp_labels, comp_colors):
+    for col, lbl, (clr, hatch) in zip(comp_cols, comp_labels, comp_styles):
         shares = []
         for v in versions:
             v_avg = data.averages(v)
@@ -1472,13 +1481,17 @@ def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
                 vals_all.append(100.0 * (row[col] or 0.0) / denom if denom > 0 else 0.0)
             shares.append(sum(vals_all) / len(vals_all))
         shares = np.array(shares)
-        ax_l.barh(y_v, shares, left=left_acc, height=0.58, color=clr, edgecolor="white", linewidth=0.7, label=lbl)
+        ax_l.barh(
+            y_v, shares, left=left_acc, height=0.58, color=clr, hatch=hatch,
+            edgecolor="white", linewidth=0.8, label=lbl,
+        )
         for idx, sh in enumerate(shares):
             if sh >= 9.5:
+                dark = lbl in ("S4", "S5", "S6", "D2H")
                 ax_l.text(
                     left_acc[idx] + sh / 2.0, idx, f"{lbl}\n{sh:.0f}%",
                     ha="center", va="center", fontsize=7.6, fontweight="bold",
-                    color="white" if lbl in ("S5", "S6", "D2H", "S2") else "#0f172a",
+                    color="white" if dark else "#0f172a",
                 )
         left_acc += shares
 
@@ -1495,13 +1508,13 @@ def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
     ordered = [(sz, s) for sz in ("large", "medium", "small") for s in BENCHMARK_SITES]
     y_c = np.arange(len(ordered))
     left_ms = np.zeros(len(ordered))
-    for col, lbl, clr in zip(comp_cols, comp_labels, comp_colors):
+    for col, lbl, (clr, hatch) in zip(comp_cols, comp_labels, comp_styles):
         vals = np.array([(avgs[(s, sz)][col] or 0.0) for sz, s in ordered], dtype=float)
-        ax_r.barh(y_c, vals, left=left_ms, height=0.58, color=clr, edgecolor="white", linewidth=0.6)
+        ax_r.barh(y_c, vals, left=left_ms, height=0.58, color=clr, hatch=hatch, edgecolor="white", linewidth=0.7)
         left_ms += vals
 
     totals = np.array([avgs[(s, sz)]["Total_ms"] for sz, s in ordered], dtype=float)
-    ax_r.scatter(totals, y_c, color="#0f172a", marker="D", s=34, zorder=5, label="Total_ms thực đo")
+    ax_r.scatter(totals, y_c, color="white", edgecolor="#0f172a", marker="D", s=38, linewidth=1.4, zorder=5, label="Total_ms thực đo")
     max_x = max(float(np.max(left_ms)), float(np.max(totals))) * 1.18
     for idx, (end_bar, tot) in enumerate(zip(left_ms, totals)):
         ax_r.text(max(end_bar, tot) + max_x * 0.016, idx, f"{tot:.1f} ms", va="center", ha="left",
@@ -1523,7 +1536,7 @@ def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
     if version == "V5":
         fig.text(
             0.5, -0.02,
-            "Lưu ý: Ở V5, H2D và S1–S3 cộng tổng thời lượng của hai CUDA stream chạy chồng lấn nên tổng thanh có thể vượt mốc Total_ms thực đo (◆).",
+            "Lưu ý: Ở V5, H2D và S1–S3 cộng tổng thời lượng của hai CUDA stream chạy chồng lấn nên tổng thanh có thể vượt mốc Total_ms thực đo (◇).",
             ha="center", fontsize=8.3, color="#475569", style="italic",
         )
     fig.tight_layout(rect=(0, 0.02, 1, 0.94), w_pad=2.2)
@@ -1534,8 +1547,8 @@ def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
 
 
 def plot_v5_ablation(rows, out_dir):
-    """Two-panel chart for live V5 Sequential vs Dual: (left) Pre-S4 latency dumbbell,
-    (right) Pre-S4 vs End-to-End speedup lollipop illustrating Amdahl's bound."""
+    """Minimalist two-panel chart for live V5 Sequential vs Dual: (left) Pre-S4 latency dumbbell,
+    (right) Pre-S4 vs End-to-End speedup bars illustrating Amdahl's bound."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1553,15 +1566,15 @@ def plot_v5_ablation(rows, out_dir):
 
     seq_p = [r["pres4_sequential_avg"] for r in ordered]
     dual_p = [r["pres4_dual_avg"] for r in ordered]
-    max_p = max(seq_p) * 1.24
+    max_p = max(seq_p) * 1.26
     for idx, (sp, dp, r) in enumerate(zip(seq_p, dual_p, ordered)):
-        ax_l.plot([dp, sp], [idx, idx], color="#0284c7", linewidth=2.2, alpha=0.55, zorder=2)
-        ax_l.scatter([sp], [idx], color="white", edgecolor="#64748b", s=52, linewidth=1.6, zorder=3,
+        ax_l.plot([dp, sp], [idx, idx], color="#94a3b8", linewidth=2.0, zorder=2)
+        ax_l.scatter([sp], [idx], color="white", edgecolor="#64748b", s=50, linewidth=1.5, zorder=3,
                      label="V5 Sequential" if idx == 0 else None)
-        ax_l.scatter([dp], [idx], color="#0d9488", edgecolor="white", s=64, linewidth=1.0, zorder=4,
+        ax_l.scatter([dp], [idx], color="#1e3a8a", edgecolor="white", s=62, linewidth=0.9, zorder=4,
                      label="V5 Dual (2 stream)" if idx == 0 else None)
         ax_l.text(sp + max_p * 0.02, idx, f"−{(1 - dp / sp) * 100:.0f}% ({r['pres4_speedup']:.2f}×)",
-                  va="center", ha="left", fontsize=8.2, fontweight="bold", color="#0f766e")
+                  va="center", ha="left", fontsize=8.2, fontweight="bold", color="#334155")
 
     for sep in (2.5, 5.5):
         ax_l.axhline(sep, color="#e2e8f0", linestyle="-", linewidth=1.0)
@@ -1574,19 +1587,25 @@ def plot_v5_ablation(rows, out_dir):
     ax_l.set_title("Hiệu quả hai CUDA stream trên đoạn Pre-S4", fontsize=10.0, fontweight="bold", color="#0f172a", pad=10)
     _style_axis(ax_l, "x")
 
-    # Right panel: paired horizontal bars comparing Pre-S4 speedup vs End-to-End Dual/Seq
     pre_sp = [r["pres4_speedup"] for r in ordered]
     e2e_sp = [r["dual_vs_seq"] for r in ordered]
     h = 0.34
-    ax_r.axvline(1.0, color="#64748b", linestyle="--", linewidth=1.1, zorder=1)
-    ax_r.barh(y - h / 2, pre_sp, height=h, color="#0d9488", alpha=0.88, label="Speedup Pre-S4")
-    e2e_colors = ["#1d4ed8" if v >= 1.0 else "#f59e0b" for v in e2e_sp]
-    ax_r.barh(y + h / 2, e2e_sp, height=h, color=e2e_colors, alpha=0.88, label="Speedup toàn pipeline (Dual/Seq)")
+    ax_r.axvline(1.0, color="#475569", linestyle="--", linewidth=1.1, zorder=1)
+    ax_r.barh(y - h / 2, pre_sp, height=h, color="#94a3b8", edgecolor="white", linewidth=0.6, label="Speedup Pre-S4")
+    for idx, es in enumerate(e2e_sp):
+        ax_r.barh(
+            y[idx] + h / 2, es, height=h,
+            color="#1e3a8a" if es >= 1.0 else "#cbd5e1",
+            hatch=None if es >= 1.0 else "///",
+            edgecolor="white" if es >= 1.0 else "#475569",
+            linewidth=0.6,
+            label="Speedup toàn pipeline (Dual/Seq)" if idx == 0 else None,
+        )
     max_s = max(max(pre_sp), max(e2e_sp)) * 1.16
     for idx, (ps, es) in enumerate(zip(pre_sp, e2e_sp)):
-        ax_r.text(ps + 0.015, idx - h / 2, f"{ps:.2f}×", va="center", ha="left", fontsize=7.8, fontweight="bold", color="#0f766e")
+        ax_r.text(ps + 0.015, idx - h / 2, f"{ps:.2f}×", va="center", ha="left", fontsize=7.8, color="#475569", fontweight="bold")
         ax_r.text(es + 0.015, idx + h / 2, f"{es:.2f}×", va="center", ha="left", fontsize=7.8,
-                  fontweight="bold", color="#1d4ed8" if es >= 1.0 else "#b45309")
+                  fontweight="bold", color="#1e3a8a" if es >= 1.0 else "#475569")
 
     ax_r.set_xlim(0.75, max_s)
     ax_r.set_xlabel("Tỉ số tăng tốc (Dual / Sequential)", fontsize=9.2, color="#1e293b")

@@ -130,7 +130,8 @@ Nếu các nguồn mâu thuẫn nhau, agent phải dừng phần việc bị ả
 9. Không chỉ định người duyệt hay quy trình duyệt trong tài liệu của Nhóm. Với vấn đề cần quyết định chung, ghi "báo lại cho cả Nhóm để cùng quyết định".
 10. Không đưa quy định về việc sử dụng công cụ AI vào tài liệu quản lý dự án của Nhóm.
 11. Mọi con số trong lời văn của notebook phải xuất hiện và khớp chính xác với bảng, biểu đồ hoặc output do cell code xuất ra. Notebook build từ chính `src/`, không chép code vào cell bằng `%%writefile`.
-12. Khi dùng agent để viết báo cáo, file markdown hoặc cell markdown trong notebook, agent phải đọc trước trang [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) và tránh các dấu hiệu được liệt kê ở đó, để câu chữ tự nhiên như người viết. Sau khi viết xong, agent rà lại văn bản theo trang này và sửa các chỗ còn dấu hiệu.
+12. Khi dùng agent để viết báo cáo, file markdown hoặc cell markdown trong notebook, agent phải đọc và áp dụng [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) kết hợp quy trình skill `humanizer` (`blader/humanizer`) để loại bỏ dấu hiệu văn AI, câu chữ tự nhiên, rõ ràng và mạch lạc. Sau khi viết xong, rà lại và sửa các chỗ còn dấu hiệu.
+13. Bằng chứng profiling (`nsys`/`ncu`) và đo lường trong báo cáo/notebook không được dùng lại hay nhắc tới các số liệu đo cũ trong quá trình làm trước đó: hoặc không đưa vào, hoặc đo mới trên đúng mã nguồn hiện tại rồi hiển thị trực tiếp từ output mới.
 
 ### 7.1 Quy ước cho slide thuyết trình (Beamer)
 

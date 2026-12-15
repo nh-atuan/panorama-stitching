@@ -36,7 +36,8 @@ class V5NotebookAnalysisTests(unittest.TestCase):
         for phrase in ("shared memory", "sequential", "dual", "cudaStreamWaitEvent", "Amdahl"):
             self.assertIn(phrase, prose)
         self.assertIn("fn.run_v5_schedule_comparison", self.sources["thanh-producer"])
-        self.assertIn("fn.v5_schedule_table", self.sources["thanh-v5-tables"])
+        self.assertIn("fn.v5_schedule_table_html", self.sources["v5-ablation-table"])
+        self.assertIn("fn.plot_v5_ablation", self.sources["v5-ablation-chart"])
 
     def test_v5_schedule_table_computes_exact_geomean(self):
         sample = [
@@ -61,6 +62,9 @@ class V5NotebookAnalysisTests(unittest.TestCase):
         expected_gm = math.sqrt(1.25 * 1.0)
         self.assertIn(f"{expected_gm:.2f}×", table)
         self.assertIn("GM 9 chuẩn", table)
+        table_html = fn.v5_schedule_table_html(sample)
+        self.assertIn("<table", table_html)
+        self.assertIn(f"{expected_gm:.2f}×", table_html)
 
     def test_structure_and_no_outputs_in_git_notebook(self):
         self.assertEqual(section_structure(self.cells)[1], [])

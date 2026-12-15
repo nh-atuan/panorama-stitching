@@ -32,13 +32,20 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         markdown = "\n".join("".join(c["source"]) for c in self.cells if c["cell_type"] == "markdown")
         for anchor in ANCHORS:
             self.assertEqual(markdown.count(f'id="{anchor}"'), 1)
+        toc_targets = re.findall(r"\]\(#([a-z0-9-]+)\)", self.sources["title"])
+        self.assertGreaterEqual(len(toc_targets), 20)
+        for target in toc_targets:
+            self.assertEqual(markdown.count(f'id="{target}"'), 1, f"Missing/duplicate anchor for TOC target #{target}")
         for cell in self.cells:
             if cell["cell_type"] == "code":
-                ast.parse("".join(cell["source"]))
+                src = "".join(cell["source"])
+                ast.parse(src)
                 self.assertFalse(cell["outputs"])
                 self.assertIsNone(cell["execution_count"])
                 self.assertEqual(cell["metadata"].get("cellView"), "form")
                 self.assertIn("hide_input", cell["metadata"].get("tags", []))
+                if cell["id"] not in ("runtime-setup", "thanh-producer"):
+                    self.assertEqual(src.count("display("), 1, f"Cell {cell['id']} should emit a single focused output")
 
     def test_colab_and_zip_compatibility(self):
         markdown = "\n".join("".join(c["source"]) for c in self.cells if c["cell_type"] == "markdown")
@@ -51,32 +58,29 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         self.assertNotIn("urllib.request.urlopen", code)
         self.assertNotIn("slides/", code)
         self.assertNotIn("docs/report/", code)
+        self.assertNotIn("show_source_block", code)
         self.assertIn("local source package (no Git metadata)", self.sources["runtime-setup"])
 
     def test_required_ai_declaration_and_course_sample_policy(self):
-        refs = self.sources["references"]
+        refs = self.sources["refs-ai"]
         for tool in ("OpenAI Codex", "Claude Code", "Gemini / Google Antigravity"):
             self.assertIn(tool, refs)
         self.assertIn("không phát bộ ảnh mẫu riêng", self.sources["gallery"])
-        self.assertNotIn("Đưa cặp ảnh mẫu của môn học", self.sources["conclusion"])
-
-    def test_core_source_snippets_and_parameter_display_are_clean(self):
-        params = fn.show_source_lines(
-            ROOT, "src/common/v0_config.h",
-            ("kV0GaussianSigma =", "kV0FastThreshold =", "kV0MaxKeypoints ="),
-            strip_comments=True,
+        conclusion_all = "\n".join(
+            self.sources[cid] for cid in ("conclusion", "lessons-learned", "limitations", "future-work")
         )
-        self.assertNotIn("proposed for Thanh", params)
-        for rel, pat in (
-            ("src/v2/s5/v2_homography.cu", "__global__ void compute_hypotheses"),
-            ("src/v3/s5/v3_homography.cu", "__global__ void __launch_bounds__"),
-            ("src/v4/s6/v4_warp_blend.cu", "__global__ void render_canvas_kernel"),
-            ("src/v5/v5_image_branch.cu", "__global__ void v5_bitonic_shared_init_kernel"),
-            ("src/v5/v5_pipeline.cu", "void schedule_dual("),
-        ):
-            snippet = fn.show_source_block(ROOT, rel, pat, 25)
-            self.assertIn(rel, snippet)
-            self.assertIn("```cpp", snippet)
+        self.assertNotIn("Đưa cặp ảnh mẫu của môn học", conclusion_all)
+
+    def test_parameter_table_and_orchestration_snippets_are_clean(self):
+        params_html = fn.parameters_table_html(ROOT)
+        self.assertIn("<table", params_html)
+        self.assertIn("kV0MaxKeypoints", params_html)
+        self.assertIn("kMaxCanvasPixels", params_html)
+        self.assertNotIn("proposed for Thanh", params_html)
+        params_md = fn.parameters_table(ROOT)
+        self.assertIn("kV0GaussianSigma", params_md)
+        v0_snip = fn.show_source_lines(ROOT, "src/v0/v0_pipeline.cpp", ("v0_preprocess(", "v0_warp_blend("))
+        self.assertIn("```cpp", v0_snip)
 
     def test_pipeline_diagram_and_evidence_bundle_render(self):
         ev = fe.load_evidence()
@@ -85,6 +89,14 @@ class FinalNotebookRevisionTests(unittest.TestCase):
             fe.v4_profiling_markdown, fe.v5_profiling_markdown, fe.freeze_verification_markdown,
         ):
             self.assertIn("|", render(ev))
+        for render in (
+            fe.v1_profiling_html, fe.v2_profiling_html, fe.v3_profiling_html,
+            fe.v4_profiling_html, fe.v5_profiling_html, fe.freeze_verification_html,
+        ):
+            self.assertIn("<table", render(ev))
+        svg = fe.pipeline_diagram_svg()
+        self.assertIn("<svg", svg)
+        self.assertIn("S6 → Panorama", svg)
         with tempfile.TemporaryDirectory() as tmp:
             img = fe.plot_pipeline_diagram(Path(tmp) / "pipeline.png")
             self.assertTrue(img.is_file())

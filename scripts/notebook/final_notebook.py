@@ -12,9 +12,11 @@ No timing is measured in Python: every number comes from the stitch CSV.
 """
 
 import csv
+import html
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -782,3 +784,820 @@ def verify_live_parity(data):
         ch_summary = ", ".join([*(f"{sz}:Success" for sz in ch_ok), *ch_fails]) or "—"
         body.append([v, f"{same_dims}/9", f"{max_rgb} mức/kênh", ch_summary])
     return markdown_table(header, body)
+
+
+# ---------------------------------------------------------------- styled HTML tables
+
+STYLE_BEST = "background:#dcfce7; color:#166534; font-weight:700;"
+STYLE_SUMMARY = "background:#eef2f7; color:#0f172a; font-weight:600; border-top:2px solid #94a3b8;"
+STYLE_WARN = "background:#fef3c7; color:#92400e; font-weight:600;"
+STYLE_HOT = "background:#fffbeb; color:#92400e; font-weight:600;"
+STYLE_FAIL = "background:#fee2e2; color:#991b1b; font-weight:600;"
+STYLE_ACCENT = "background:#e0f2fe; color:#075985; font-weight:600;"
+STYLE_TOTAL = "font-weight:600; color:#0f172a;"
+
+
+def render_html_table(headers, rows, align=None, cell_styles=None, row_styles=None, note=None):
+    """Render a clean inline-CSS HTML table compatible with Colab (light/dark) and Chromium PDF."""
+    align = align or ["left"] * len(headers)
+    cell_styles = cell_styles or {}
+    row_styles = row_styles or {}
+
+    parts = ['<div style="overflow-x:auto; margin:6px 0 12px 0;">']
+    if note:
+        parts.append(
+            f'<div style="font-size:12px; color:#475569; margin:0 0 6px 0; font-style:italic;">'
+            f'{html.escape(note)}</div>'
+        )
+    parts.append(
+        '<table style="border-collapse:collapse; width:100%; font-size:12.5px; line-height:1.45; '
+        'color:#1e293b; background:#ffffff; border:1px solid #cbd5e1; '
+        'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'DejaVu Sans\',Arial,sans-serif;">'
+    )
+    parts.append("<thead><tr>")
+    for idx, col in enumerate(headers):
+        al = align[idx] if idx < len(align) else "left"
+        parts.append(
+            f'<th style="text-align:{al}; background:#f1f5f9; color:#0f172a; font-weight:600; '
+            f'padding:6px 9px; border-bottom:2px solid #94a3b8; border-right:1px solid #e2e8f0; '
+            f'white-space:nowrap;">{html.escape(str(col))}</th>'
+        )
+    parts.append("</tr></thead><tbody>")
+
+    for r_idx, row in enumerate(rows):
+        base_bg = "#f8fafc" if r_idx % 2 == 1 else "#ffffff"
+        r_style = row_styles.get(r_idx, f"background:{base_bg};")
+        parts.append(f'<tr style="{r_style}">')
+        for c_idx, val in enumerate(row):
+            al = align[c_idx] if c_idx < len(align) else "left"
+            extra = cell_styles.get((r_idx, c_idx), "")
+            if isinstance(val, tuple) and len(val) == 2 and val[0] == "raw":
+                rendered = val[1]
+            else:
+                rendered = html.escape(str(val))
+            parts.append(
+                f'<td style="text-align:{al}; padding:5px 9px; border-bottom:1px solid #e2e8f0; '
+                f'border-right:1px solid #f1f5f9; font-variant-numeric:tabular-nums; '
+                f'white-space:nowrap; {extra}">{rendered}</td>'
+            )
+        parts.append("</tr>")
+
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
+PARAMETER_SPECS = (
+    ("S1", "src/common/v0_config.h", "kV0GaussianSigma", "Độ lệch chuẩn Gaussian lọc ảnh xám"),
+    ("S1", "src/common/v0_config.h", "kV0GaussianRadius", "Bán kính kernel lọc Gaussian (cửa sổ 7×7)"),
+    ("S2", "src/common/v0_config.h", "kV0FastThreshold", "Ngưỡng tương phản góc FAST trên thang [0, 1]"),
+    ("S2", "src/common/v0_config.h", "kV0MaxKeypoints", "Số keypoint tối đa giữ lại mỗi ảnh sau top-K"),
+    ("S2", "src/common/fast_corner.h", "kFastArcLength", "Độ dài cung liên tiếp trên vòng tròn 16 pixel"),
+    ("S3", "src/common/brief_pattern.h", "kBriefTests", "Độ dài descriptor nhị phân BRIEF (bit)"),
+    ("S3", "src/common/brief_pattern.h", "kBriefPatchRadius", "Bán kính cửa sổ lấy mẫu BRIEF (31×31 pixel)"),
+    ("S3", "src/common/brief_pattern.h", "kBriefSmoothSigma", "Độ lệch chuẩn làm mượt riêng trước BRIEF"),
+    ("S3", "src/common/brief_pattern.h", "kBriefSmoothRadius", "Bán kính cửa sổ làm mượt trước BRIEF (9×9)"),
+    ("S4", "src/common/feature_support.h", "kRatio", "Ngưỡng Lowe's ratio test (d1 < ratio · d2)"),
+    ("S5", "src/common/feature_support.h", "kMaxIterations", "Số vòng lặp tối đa RANSAC"),
+    ("S5", "src/common/feature_support.h", "kConfidence", "Độ tin cậy dừng sớm thích nghi của RANSAC"),
+    ("S5", "src/common/feature_support.h", "kSeed", "Seed cố định cho bộ sinh số giả ngẫu nhiên"),
+    ("S5", "src/common/feature_support.h", "kReferenceThreshold", "Ngưỡng sai số inlier tham chiếu (px, tỉ lệ theo đường chéo)"),
+    ("S6", "src/common/s6_cuda_setup.cuh", "kCoordinateEpsilon", "Ngưỡng kiểm tra mẫu số phép chiếu đồng nhất"),
+    ("S6", "src/common/s6_cuda_setup.cuh", "kMaxCanvasDimension", "Giới hạn cạnh tối đa của canvas panorama (px)"),
+    ("S6", "src/common/s6_cuda_setup.cuh", "kMaxCanvasPixels", "Giới hạn tổng số pixel canvas (chống suy biến H)"),
+)
+
+
+def extract_parameter_rows(repo_root):
+    """Read constant values directly from src/common/ headers without hardcoding."""
+    cache = {}
+    rows = []
+    for stage, rel, name, meaning in PARAMETER_SPECS:
+        if rel not in cache:
+            cache[rel] = (Path(repo_root) / rel).read_text(encoding="utf-8")
+        pattern = rf"\b{re.escape(name)}\s*=\s*([^;]+);"
+        match = re.search(pattern, cache[rel])
+        if not match:
+            raise ValueError(f"{rel}: missing constant {name!r}")
+        raw_val = match.group(1).strip().rstrip("fFuUlL")
+        rows.append((stage, name, raw_val, rel, meaning))
+    return rows
+
+
+def parameters_table(repo_root):
+    """Markdown table of shared algorithm parameters read directly from src/common/."""
+    rows = [
+        [stage, f"`{name}`", f"`{val}`", f"`{rel}`", meaning]
+        for stage, name, val, rel, meaning in extract_parameter_rows(repo_root)
+    ]
+    return markdown_table(["Stage", "Hằng số", "Giá trị", "Tệp nguồn", "Vai trò"], rows)
+
+
+def parameters_table_html(repo_root):
+    """Styled HTML table of shared parameters parsed live from src/common/."""
+    headers = ["Stage", "Hằng số", "Giá trị", "Tệp nguồn", "Vai trò"]
+    align = ["center", "left", "right", "left", "left"]
+    rows = []
+    cell_styles = {}
+    for r_idx, (stage, name, val, rel, meaning) in enumerate(extract_parameter_rows(repo_root)):
+        rows.append([
+            stage,
+            ("raw", f'<code style="font-size:12px; color:#0f172a;">{html.escape(name)}</code>'),
+            val,
+            ("raw", f'<code style="font-size:11.5px; color:#475569;">{html.escape(rel)}</code>'),
+            meaning,
+        ])
+        cell_styles[(r_idx, 0)] = "font-weight:600; color:#334155;"
+        cell_styles[(r_idx, 2)] = "font-weight:600; color:#075985;"
+        cell_styles[(r_idx, 4)] = "white-space:normal;"
+    return render_html_table(headers, rows, align=align, cell_styles=cell_styles)
+
+
+def stage_table_html(data, version, include_min=False):
+    """Styled HTML per-stage timing table highlighting each row's hot stage and failure rows."""
+    gpu = version != "V0"
+    headers = [
+        "Site", "Size", *STAGES, "Total",
+        *(["Min"] if include_min else []),
+        *(["H2D", "D2H", "Kernel"] if gpu else []),
+        "Hot stage",
+    ]
+    align = ["left", "left", *(["right"] * (len(headers) - 3)), "left"]
+    averages = data.averages(version)
+    minima = data.minima(version) if include_min else {}
+    total_col = 2 + len(STAGES)
+    hot_col = len(headers) - 1
+    body, cell_styles, row_styles = [], {}, {}
+
+    for r_idx, (site, size) in enumerate(configurations(data)):
+        row = averages.get((site, size))
+        if row is None:
+            failure = data.failure(version, site, size)
+            status = f"failed: {failure['error']}" if failure else "not run"
+            body.append([site, size, *[MISSING] * (len(headers) - 3), status])
+            cell_styles[(r_idx, hot_col)] = STYLE_FAIL
+            continue
+        hot_stage = row["hot_stage"]
+        hot_idx = STAGES.index(hot_stage)
+        hot_share = row[PCT_COLUMNS[hot_idx]]
+        min_row = minima.get((site, size))
+        body.append([
+            site, size,
+            *(fmt(row[column]) for column in BASE_STAGE_COLUMNS),
+            fmt(row["Total_ms"]),
+            *([fmt(min_row["Total_ms"]) if min_row else MISSING] if include_min else []),
+            *([fmt(row[column]) for column in CUDA_EXTRA_COLUMNS] if gpu else []),
+            f"{hot_stage} ({fmt(hot_share, 1)}%)",
+        ])
+        cell_styles[(r_idx, 2 + hot_idx)] = STYLE_HOT
+        cell_styles[(r_idx, total_col)] = STYLE_TOTAL
+        cell_styles[(r_idx, hot_col)] = STYLE_WARN if hot_share >= 50.0 else STYLE_HOT
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles, row_styles=row_styles)
+
+
+def dominant_stage_table_html(data, version):
+    """Styled HTML table of mean stage shares per resolution, highlighting the dominant stage."""
+    shares = dominant_stages(data, version)
+    headers = ["Size", *(f"{stage} (%)" for stage in STAGES), "Dominant"]
+    align = ["left", *(["right"] * len(STAGES)), "center"]
+    body, cell_styles = [], {}
+    for r_idx, size in enumerate(SIZES):
+        dom = shares[size]["hot_stage"]
+        dom_idx = STAGES.index(dom)
+        body.append([size, *(fmt(shares[size]["shares"][stage], 1) for stage in STAGES), dom])
+        cell_styles[(r_idx, 1 + dom_idx)] = STYLE_WARN
+        cell_styles[(r_idx, len(headers) - 1)] = STYLE_ACCENT
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles)
+
+
+def version_speedup_table_html(data, version, prev_version=None):
+    """Styled HTML speedup table for one GPU version highlighting best speedup, regressions and Geomean."""
+    averages = data.averages(version)
+    minima = data.minima(version)
+    v0_avg = data.averages("V0")
+    show_prev = bool(prev_version and prev_version != "V0" and prev_version in data.versions)
+    prev_avg = data.averages(prev_version) if show_prev else {}
+    headers = ["Site", "Size", "Avg (ms)", "Min (ms)", "vs V0", *([f"vs {prev_version}"] if show_prev else []), "Kernel (ms)"]
+    align = ["left", "left", *(["right"] * (len(headers) - 2))]
+    body, cell_styles, row_styles = [], {}, {}
+    vs_v0_std, vs_prev_std = [], []
+    std_v0_cells, std_prev_cells = [], []
+
+    for r_idx, (site, size) in enumerate(configurations(data)):
+        row = averages.get((site, size))
+        if row is None:
+            failure = data.failure(version, site, size)
+            status = f"failed: {failure['error']}" if failure else "not run"
+            body.append([site, size, status, *[MISSING] * (len(headers) - 3)])
+            cell_styles[(r_idx, 2)] = STYLE_FAIL
+            continue
+        min_row = minima.get((site, size))
+        v0_row = v0_avg.get((site, size))
+        prev_row = prev_avg.get((site, size))
+        r_v0 = (v0_row["Total_ms"] / row["Total_ms"]) if (v0_row and row["Total_ms"]) else None
+        r_prev = (prev_row["Total_ms"] / row["Total_ms"]) if (prev_row and row["Total_ms"]) else None
+        if site in BENCHMARK_SITES:
+            if r_v0:
+                vs_v0_std.append(r_v0)
+                std_v0_cells.append((r_idx, r_v0))
+            if r_prev:
+                vs_prev_std.append(r_prev)
+                std_prev_cells.append((r_idx, r_prev))
+        body.append([
+            site, size,
+            fmt(row["Total_ms"]),
+            fmt(min_row["Total_ms"]) if min_row else MISSING,
+            fmt(r_v0, suffix="×"),
+            *([fmt(r_prev, suffix="×")] if show_prev else []),
+            fmt(row["Total_Kernel_ms"]),
+        ])
+        if show_prev and r_prev is not None and r_prev < 1.0:
+            cell_styles[(r_idx, 5)] = STYLE_WARN
+
+    if std_v0_cells:
+        best_r = max(std_v0_cells, key=lambda item: item[1])[0]
+        cell_styles[(best_r, 4)] = STYLE_BEST
+    if show_prev and std_prev_cells:
+        best_pr, best_pv = max(std_prev_cells, key=lambda item: item[1])
+        if best_pv >= 1.0:
+            cell_styles[(best_pr, 5)] = STYLE_BEST
+
+    gm_idx = len(body)
+    gm_v0 = geomean(vs_v0_std)
+    gm_prev = geomean(vs_prev_std) if show_prev else None
+    body.append([
+        "Geomean (9 chuẩn)", MISSING, MISSING, MISSING,
+        fmt(gm_v0, suffix="×"),
+        *([fmt(gm_prev, suffix="×")] if show_prev else []),
+        MISSING,
+    ])
+    row_styles[gm_idx] = STYLE_SUMMARY
+    cell_styles[(gm_idx, 4)] = STYLE_BEST
+    if show_prev and gm_prev is not None:
+        cell_styles[(gm_idx, 5)] = STYLE_BEST if gm_prev >= 1.0 else STYLE_WARN
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles, row_styles=row_styles)
+
+
+def geomean_summary_table_html(data):
+    """Styled HTML Geomean summary table highlighting the best version in every resolution column."""
+    versions = data.versions
+    avgs = {v: data.averages(v) for v in versions}
+    headers = ["Phiên bản", "Small vs V0", "Medium vs V0", "Large vs V0", "GM 9 chuẩn vs V0", "GM vs bản trước"]
+    align = ["left", "right", "right", "right", "right", "right"]
+    body, numeric_cols = [], {c: [] for c in range(1, 6)}
+    cell_styles, row_styles = {}, {}
+
+    for r_idx, v in enumerate(versions):
+        row = [v]
+        for c_idx, size in enumerate(SIZES, start=1):
+            val = 1.0 if v == "V0" else geomean(
+                avgs["V0"][(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES
+            )
+            row.append(fmt(val, suffix="×"))
+            numeric_cols[c_idx].append((r_idx, val))
+        if v == "V0":
+            row.extend(["1.00×", MISSING])
+            numeric_cols[4].append((r_idx, 1.0))
+        else:
+            gm_all = geomean(
+                avgs["V0"][(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+                for s in BENCHMARK_SITES for sz in SIZES
+            )
+            prev = versions[r_idx - 1]
+            gm_prev = geomean(
+                avgs[prev][(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+                for s in BENCHMARK_SITES for sz in SIZES
+            )
+            row.extend([fmt(gm_all, suffix="×"), fmt(gm_prev, suffix="×")])
+            numeric_cols[4].append((r_idx, gm_all))
+            numeric_cols[5].append((r_idx, gm_prev))
+        body.append(row)
+
+    for c_idx in (1, 2, 3, 4):
+        best_r = max(numeric_cols[c_idx], key=lambda item: item[1] or 0.0)[0]
+        cell_styles[(best_r, c_idx)] = STYLE_BEST
+    if numeric_cols[5]:
+        best_jump_r = max(numeric_cols[5], key=lambda item: item[1] or 0.0)[0]
+        cell_styles[(best_jump_r, 5)] = STYLE_ACCENT
+    best_overall_r = max(numeric_cols[4], key=lambda item: item[1] or 0.0)[0]
+    row_styles[best_overall_r] = "background:#f0fdf4; font-weight:600;"
+    cell_styles[(best_overall_r, 0)] = "color:#166534; font-weight:700;"
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles, row_styles=row_styles)
+
+
+def compact_comparison_table_html(data):
+    """Styled HTML V0–V5 comparison table highlighting the fastest Total_ms in every row."""
+    versions = data.versions
+    avgs = {v: data.averages(v) for v in versions}
+    headers = ["Size", "Site", *[f"{v} (ms)" for v in versions], f"{versions[-1]}/V0"]
+    align = ["left", "left", *(["right"] * (len(versions) + 1))]
+    body, cell_styles, row_styles = [], {}, {}
+    peak_ratio = (-1, 0.0)
+
+    for size in SIZES:
+        for site in BENCHMARK_SITES:
+            r_idx = len(body)
+            v0_ms = avgs["V0"][(site, size)]["Total_ms"]
+            times = [avgs[v][(site, size)]["Total_ms"] for v in versions]
+            last_ratio = v0_ms / times[-1]
+            body.append([size, site, *(fmt(t) for t in times), fmt(last_ratio, suffix="×")])
+            best_v = min(range(len(times)), key=lambda i: times[i])
+            cell_styles[(r_idx, 2 + best_v)] = STYLE_BEST
+            if last_ratio > peak_ratio[1]:
+                peak_ratio = (r_idx, last_ratio)
+
+        gm_idx = len(body)
+        gm_vals = [
+            1.0 if v == "V0" else geomean(
+                avgs["V0"][(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES
+            )
+            for v in versions
+        ]
+        body.append([f"GM {size}", "vs V0", *(fmt(x, suffix="×") for x in gm_vals), fmt(gm_vals[-1], suffix="×")])
+        row_styles[gm_idx] = STYLE_SUMMARY
+        best_gm = max(range(len(gm_vals)), key=lambda i: gm_vals[i])
+        cell_styles[(gm_idx, 2 + best_gm)] = STYLE_BEST
+
+    overall_idx = len(body)
+    overall_vals = [
+        1.0 if v == "V0" else geomean(
+            avgs["V0"][(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+            for s in BENCHMARK_SITES for sz in SIZES
+        )
+        for v in versions
+    ]
+    body.append([
+        "GM 9 chuẩn", "vs V0",
+        *(fmt(x, suffix="×") for x in overall_vals),
+        fmt(overall_vals[-1], suffix="×"),
+    ])
+    row_styles[overall_idx] = STYLE_SUMMARY
+    best_all = max(range(len(overall_vals)), key=lambda i: overall_vals[i])
+    cell_styles[(overall_idx, 2 + best_all)] = STYLE_BEST
+    cell_styles[(overall_idx, len(headers) - 1)] = STYLE_BEST
+    if peak_ratio[0] >= 0:
+        cell_styles[(peak_ratio[0], len(headers) - 1)] = STYLE_BEST
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles, row_styles=row_styles)
+
+
+def v5_schedule_table_html(rows):
+    """Styled HTML live ablation table for V5 Sequential vs V5 Dual."""
+    if not rows:
+        return "<p><em>Chưa có dữ liệu đối chứng V5 sequential vs dual.</em></p>"
+    headers = [
+        "Size", "Site", "V5 Seq Avg (ms)", "V5 Dual Avg (ms)", "Dual/Seq",
+        "Pre-S4 Seq (ms)", "Pre-S4 Dual (ms)", "Pre-S4 ×",
+    ]
+    align = ["left", "left", "right", "right", "right", "right", "right", "right"]
+    body, cell_styles, row_styles = [], {}, {}
+    best_dual = max(range(len(rows)), key=lambda i: rows[i]["dual_vs_seq"])
+    best_pre = max(range(len(rows)), key=lambda i: rows[i]["pres4_speedup"])
+
+    for r_idx, r in enumerate(rows):
+        body.append([
+            r["size"], r["site"],
+            fmt(r["total_sequential_avg"]), fmt(r["total_dual_avg"]),
+            fmt(r["dual_vs_seq"], suffix="×"),
+            fmt(r["pres4_sequential_avg"]), fmt(r["pres4_dual_avg"]),
+            fmt(r["pres4_speedup"], suffix="×"),
+        ])
+        if r["dual_vs_seq"] < 1.0:
+            cell_styles[(r_idx, 4)] = STYLE_WARN
+        elif r_idx == best_dual:
+            cell_styles[(r_idx, 4)] = STYLE_BEST
+        if r_idx == best_pre:
+            cell_styles[(r_idx, 7)] = STYLE_BEST
+        elif r["pres4_speedup"] >= 1.25:
+            cell_styles[(r_idx, 7)] = "color:#166534; font-weight:600;"
+
+    gm_idx = len(body)
+    gm_dual = geomean(r["dual_vs_seq"] for r in rows)
+    gm_pre = geomean(r["pres4_speedup"] for r in rows)
+    body.append([
+        "GM 9 chuẩn", MISSING, MISSING, MISSING,
+        fmt(gm_dual, suffix="×"),
+        MISSING, MISSING,
+        fmt(gm_pre, suffix="×"),
+    ])
+    row_styles[gm_idx] = STYLE_SUMMARY
+    cell_styles[(gm_idx, 4)] = STYLE_ACCENT if gm_dual >= 1.0 else STYLE_WARN
+    cell_styles[(gm_idx, 7)] = STYLE_BEST
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles, row_styles=row_styles)
+
+
+def failure_table_html(data):
+    """Styled HTML failure table highlighting error codes."""
+    if not data.failures:
+        return "<p>Không có cấu hình nào thất bại.</p>"
+    headers = ["Version", "Site", "Size", "Exit code", "Error"]
+    align = ["left", "left", "left", "right", "left"]
+    body = [
+        [row["version"], row["site"], row["size"], fmt(row["exit_code"], 0), row["error"]]
+        for row in data.failures
+    ]
+    cell_styles = {(r_idx, 4): STYLE_FAIL for r_idx in range(len(body))}
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles)
+
+
+def verify_live_parity_html(data):
+    """Styled HTML table summarizing live panorama parity against V0."""
+    from PIL import Image
+    import numpy as np
+
+    gpu_versions = [v for v in data.versions if v != "V0"]
+    headers = ["Phiên bản", "Cấu hình chuẩn khớp kích thước", "Max RGB delta vs V0 (9 chuẩn)", "Trạng thái challenge"]
+    align = ["left", "center", "center", "left"]
+    body, cell_styles = [], {}
+    for r_idx, v in enumerate(gpu_versions):
+        v_num = v[1:]
+        same_dims = 0
+        max_rgb = 0
+        for site in BENCHMARK_SITES:
+            for size in SIZES:
+                p0 = data.root / "v0" / site / f"{size}_panorama.jpg"
+                pv = data.root / f"v{v_num}" / site / f"{size}_panorama.jpg"
+                if not (p0.is_file() and pv.is_file()):
+                    continue
+                with Image.open(p0) as i0, Image.open(pv) as iv:
+                    a0 = np.asarray(i0.convert("RGB"), dtype=np.int16)
+                    av = np.asarray(iv.convert("RGB"), dtype=np.int16)
+                if a0.shape == av.shape:
+                    same_dims += 1
+                    diff = int(np.max(np.abs(a0 - av)))
+                    if diff > max_rgb:
+                        max_rgb = diff
+        ch_fails = [f"{r['size']}:{r['error']}" for r in data.failures if r["version"] == v and r["site"] == CHALLENGE_SITE]
+        ch_ok = [sz for sz in SIZES if (CHALLENGE_SITE, sz) in data.averages(v)]
+        ch_summary = ", ".join([*(f"{sz}:Success" for sz in ch_ok), *ch_fails]) or MISSING
+        body.append([v, f"{same_dims}/9", f"{max_rgb} mức/kênh", ch_summary])
+        cell_styles[(r_idx, 1)] = STYLE_BEST if same_dims == 9 else STYLE_WARN
+        cell_styles[(r_idx, 2)] = STYLE_BEST if max_rgb <= 1 else STYLE_WARN
+    return render_html_table(headers, body, align=align, cell_styles=cell_styles)
+
+
+# ---------------------------------------------------------------- publication-grade charts
+
+STAGE_PALETTE = {
+    "H2D": "#94a3b8",
+    "S1": "#38bdf8",
+    "S2": "#14b8a6",
+    "S3": "#22c55e",
+    "S4": "#f59e0b",
+    "S5": "#ef4444",
+    "S6": "#6366f1",
+    "D2H": "#475569",
+}
+SIZE_PALETTE = {"small": "#64748b", "medium": "#0284c7", "large": "#1d4ed8"}
+SIZE_DISPLAY = {"small": "Small (720p)", "medium": "Medium (1080p)", "large": "Large (4K)"}
+
+
+def _style_axis(ax, grid_axis="y"):
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#cbd5e1")
+    ax.spines["bottom"].set_color("#cbd5e1")
+    ax.tick_params(colors="#334155", labelsize=9)
+    if grid_axis:
+        ax.grid(axis=grid_axis, linestyle="--", linewidth=0.6, color="#cbd5e1", alpha=0.7)
+        ax.set_axisbelow(True)
+
+
+def plot_speedup_evolution(data, out_dir):
+    """Two-panel chart: (left) Geomean speedup trajectory V1->V5 with min-max site bands,
+    (right) horizontal dumbbell V1 -> V5 across the 9 standard configurations."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gpu_versions = [v for v in data.versions if v != "V0"]
+    v0_avg = data.averages("V0")
+    avgs = {v: data.averages(v) for v in gpu_versions}
+    best_v = gpu_versions[-1]
+
+    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(14.4, 4.9), gridspec_kw={"width_ratios": [1.3, 1.05]})
+    fig.patch.set_facecolor("white")
+
+    # Left panel: Line + min-max ribbon across V1 -> V5
+    x = np.arange(len(gpu_versions))
+    series = {}
+    for size in SIZES:
+        gms, mins, maxs = [], [], []
+        for v in gpu_versions:
+            ratios = [v0_avg[(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES]
+            gms.append(geomean(ratios))
+            mins.append(min(ratios))
+            maxs.append(max(ratios))
+        series[size] = (gms, mins, maxs)
+        clr = SIZE_PALETTE[size]
+        ax_l.fill_between(x, mins, maxs, color=clr, alpha=0.10)
+        ax_l.plot(
+            x, gms, color=clr, marker="o", markersize=6.5, linewidth=2.3,
+            markeredgecolor="white", markeredgewidth=1.0, label=SIZE_DISPLAY[size],
+        )
+
+    max_y = max(
+        v0_avg[(s, sz)]["Total_ms"] / avgs[v][(s, sz)]["Total_ms"]
+        for v in gpu_versions for s in BENCHMARK_SITES for sz in SIZES
+    ) * 1.10
+    ax_l.set_ylim(-max_y * 0.05, max_y)
+    # Place direct labels with guaranteed vertical separation at each x tick
+    min_gap = max_y * 0.068
+    for xi in range(len(gpu_versions)):
+        pts = sorted([(series[sz][0][xi], sz) for sz in SIZES], key=lambda t: t[0])
+        placed = []
+        for val, sz in pts:
+            y_lbl = val + (max_y * 0.032 if sz == pts[-1][1] else -max_y * 0.038)
+            if xi == 0 and sz == pts[0][1]:
+                y_lbl = max(val - max_y * 0.015, max_y * 0.005)
+            if placed and y_lbl < placed[-1] + min_gap:
+                y_lbl = placed[-1] + min_gap
+            placed.append(y_lbl)
+            dx = 14 if (xi == 0 and sz != pts[-1][1]) else 0
+            ha = "left" if dx > 0 else "center"
+            ax_l.annotate(
+                f"{val:.1f}×", (xi, y_lbl), textcoords="offset points", xytext=(dx, 0),
+                ha=ha, va="center", fontsize=8.3, fontweight="bold", color=SIZE_PALETTE[sz],
+            )
+
+    ax_l.set_xticks(x)
+    ax_l.set_xticklabels(gpu_versions, fontweight="bold")
+    ax_l.set_xlim(-0.25, len(gpu_versions) - 0.72)
+    ax_l.set_ylabel("Geomean speedup so với V0 (×)", fontsize=9.5, color="#1e293b")
+    ax_l.set_title("Quỹ đạo tăng tốc V1 → V5 theo độ phân giải (dải mờ: min–max 3 cảnh)", fontsize=10.2, fontweight="bold", color="#0f172a", pad=10)
+    ax_l.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.5)
+    _style_axis(ax_l, "y")
+
+    # Right panel: Horizontal Dumbbell V1 -> V5 on 9 standard configs
+    ordered = [(sz, s) for sz in ("large", "medium", "small") for s in BENCHMARK_SITES]
+    y_pos = np.arange(len(ordered))
+    v1_vals = [v0_avg[(s, sz)]["Total_ms"] / avgs["V1"][(s, sz)]["Total_ms"] for sz, s in ordered]
+    vn_vals = [v0_avg[(s, sz)]["Total_ms"] / avgs[best_v][(s, sz)]["Total_ms"] for sz, s in ordered]
+    max_x = max(vn_vals) * 1.18
+
+    for idx, ((sz, s), v1_val, vn_val) in enumerate(zip(ordered, v1_vals, vn_vals)):
+        clr = SIZE_PALETTE[sz]
+        ax_r.plot([v1_val, vn_val], [idx, idx], color=clr, linewidth=2.2, alpha=0.55, zorder=2)
+        ax_r.scatter([v1_val], [idx], color="white", edgecolor="#64748b", s=48, linewidth=1.6, zorder=3,
+                     label="V1" if idx == 0 else None)
+        ax_r.scatter([vn_val], [idx], color=clr, edgecolor="white", s=64, linewidth=1.0, zorder=4,
+                     label=best_v if idx == 0 else None)
+        ax_r.text(vn_val + max_x * 0.018, idx, f"{vn_val:.1f}×", va="center", ha="left",
+                  fontsize=8.5, fontweight="bold", color=clr)
+
+    for sep in (2.5, 5.5):
+        ax_r.axhline(sep, color="#e2e8f0", linestyle="-", linewidth=1.0)
+    ax_r.set_yticks(y_pos)
+    ax_r.set_yticklabels([f"{s} · {sz}" for sz, s in ordered], fontsize=8.8)
+    ax_r.invert_yaxis()
+    ax_r.set_xlim(0, max_x)
+    ax_r.set_xlabel("Speedup so với V0 (×)", fontsize=9.5, color="#1e293b")
+    ax_r.set_title(f"Bước nhảy speedup từ V1 lên {best_v} trên 9 cấu hình chuẩn", fontsize=10.2, fontweight="bold", color="#0f172a", pad=10)
+    ax_r.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.5)
+    _style_axis(ax_r, "x")
+
+    fig.tight_layout(w_pad=2.4)
+    path = out_dir / "speedup_evolution.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_stage_speedup_heatmap(data, out_dir):
+    """Three-panel annotated log-scale heatmap of per-stage Geomean speedup (V1-V5 x S1-S6)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib.colors import LogNorm
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gpu_versions = [v for v in data.versions if v != "V0"]
+    v0_avg = data.averages("V0")
+
+    matrices = []
+    all_vals = []
+    for size in SIZES:
+        mat = np.zeros((len(gpu_versions), len(STAGES)), dtype=float)
+        for r_i, v in enumerate(gpu_versions):
+            v_avg = data.averages(v)
+            for c_i, col in enumerate(BASE_STAGE_COLUMNS):
+                ratios = [v0_avg[(s, size)][col] / v_avg[(s, size)][col]
+                          for s in BENCHMARK_SITES if v_avg[(s, size)][col] > 0]
+                val = geomean(ratios) or 0.05
+                mat[r_i, c_i] = val
+                all_vals.append(val)
+        matrices.append(mat)
+
+    vmin = max(0.05, min(all_vals))
+    vmax = max(all_vals)
+    norm = LogNorm(vmin=vmin, vmax=vmax)
+    cmap = plt.get_cmap("YlGnBu")
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.2), sharey=True)
+    fig.patch.set_facecolor("white")
+    im = None
+    for ax, size, mat in zip(axes, SIZES, matrices):
+        im = ax.imshow(mat, cmap=cmap, norm=norm, aspect="auto")
+        ax.set_xticks(np.arange(len(STAGES)))
+        ax.set_xticklabels(STAGES, fontsize=9, fontweight="bold", color="#1e293b")
+        ax.set_yticks(np.arange(len(gpu_versions)))
+        ax.set_yticklabels(gpu_versions, fontsize=9, fontweight="bold", color="#1e293b")
+        ax.set_title(SIZE_DISPLAY[size], fontsize=10, fontweight="bold", color="#0f172a", pad=8)
+        ax.set_xticks(np.arange(-0.5, len(STAGES), 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, len(gpu_versions), 1), minor=True)
+        ax.set_xlim(-0.5, len(STAGES) - 0.5)
+        ax.set_ylim(len(gpu_versions) - 0.5, -0.5)
+        ax.grid(which="minor", color="white", linestyle="-", linewidth=2.0)
+        ax.tick_params(which="minor", bottom=False, left=False)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+
+        for r_i in range(len(gpu_versions)):
+            for c_i in range(len(STAGES)):
+                val = mat[r_i, c_i]
+                rgba = cmap(norm(val))
+                luminance = 0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]
+                txt_color = "white" if luminance < 0.52 else "#0f172a"
+                label = f"{val:.0f}×" if val >= 100 else (f"{val:.1f}×" if val >= 10 else f"{val:.2f}×")
+                ax.text(c_i, r_i, label, ha="center", va="center", fontsize=8.0, fontweight="bold", color=txt_color)
+
+    fig.subplots_adjust(right=0.91, wspace=0.12)
+    cbar_ax = fig.add_axes([0.925, 0.16, 0.014, 0.68])
+    cbar = fig.colorbar(im, cax=cbar_ax)
+    cbar.set_label("Speedup vs V0 (thang log)", fontsize=9, color="#334155")
+    cbar.ax.tick_params(labelsize=8.5, colors="#334155")
+    fig.suptitle("Bản đồ nhiệt speedup từng stage S1–S6 qua V1–V5 (Geomean 3 cảnh chuẩn)", fontsize=10.8, fontweight="bold", color="#0f172a", y=1.02)
+
+    path = out_dir / "stage_speedup_heatmap.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_bottleneck_and_v5_breakdown(data, version, out_dir):
+    """Two-panel horizontal stacked chart: (left) 100% bottleneck shift V0->V5 at large,
+    (right) per-stage + H2D/D2H ms breakdown of `version` across all 9 standard configs."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    comp_cols = ["H2D_ms", *BASE_STAGE_COLUMNS, "D2H_ms"]
+    comp_labels = ["H2D", *STAGES, "D2H"]
+    comp_colors = [STAGE_PALETTE[k] for k in comp_labels]
+
+    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(14.4, 5.0), gridspec_kw={"width_ratios": [1.05, 1.2]})
+    fig.patch.set_facecolor("white")
+
+    # Left panel: 100% horizontal stacked bar of bottleneck shift at large (mean over 3 sites)
+    versions = data.versions
+    y_v = np.arange(len(versions))
+    left_acc = np.zeros(len(versions))
+    for col, lbl, clr in zip(comp_cols, comp_labels, comp_colors):
+        shares = []
+        for v in versions:
+            v_avg = data.averages(v)
+            vals_all = []
+            for s in BENCHMARK_SITES:
+                row = v_avg[(s, "large")]
+                denom = sum((row[c] or 0.0) for c in comp_cols)
+                vals_all.append(100.0 * (row[col] or 0.0) / denom if denom > 0 else 0.0)
+            shares.append(sum(vals_all) / len(vals_all))
+        shares = np.array(shares)
+        ax_l.barh(y_v, shares, left=left_acc, height=0.58, color=clr, edgecolor="white", linewidth=0.7, label=lbl)
+        for idx, sh in enumerate(shares):
+            if sh >= 9.5:
+                ax_l.text(
+                    left_acc[idx] + sh / 2.0, idx, f"{lbl}\n{sh:.0f}%",
+                    ha="center", va="center", fontsize=7.6, fontweight="bold",
+                    color="white" if lbl in ("S5", "S6", "D2H", "S2") else "#0f172a",
+                )
+        left_acc += shares
+
+    ax_l.set_yticks(y_v)
+    ax_l.set_yticklabels(versions, fontweight="bold", fontsize=9.2)
+    ax_l.invert_yaxis()
+    ax_l.set_xlim(0, 100)
+    ax_l.set_xlabel("Tỷ trọng thành phần trên ảnh Large (%)", fontsize=9.2, color="#1e293b")
+    ax_l.set_title("Dịch chuyển điểm nghẽn từ V0 → V5 (trung bình 3 cảnh Large)", fontsize=10.0, fontweight="bold", color="#0f172a", pad=10)
+    _style_axis(ax_l, "x")
+
+    # Right panel: Horizontal stacked ms breakdown of `version` across 9 standard configs
+    avgs = data.averages(version)
+    ordered = [(sz, s) for sz in ("large", "medium", "small") for s in BENCHMARK_SITES]
+    y_c = np.arange(len(ordered))
+    left_ms = np.zeros(len(ordered))
+    for col, lbl, clr in zip(comp_cols, comp_labels, comp_colors):
+        vals = np.array([(avgs[(s, sz)][col] or 0.0) for sz, s in ordered], dtype=float)
+        ax_r.barh(y_c, vals, left=left_ms, height=0.58, color=clr, edgecolor="white", linewidth=0.6)
+        left_ms += vals
+
+    totals = np.array([avgs[(s, sz)]["Total_ms"] for sz, s in ordered], dtype=float)
+    ax_r.scatter(totals, y_c, color="#0f172a", marker="D", s=34, zorder=5, label="Total_ms thực đo")
+    max_x = max(float(np.max(left_ms)), float(np.max(totals))) * 1.18
+    for idx, (end_bar, tot) in enumerate(zip(left_ms, totals)):
+        ax_r.text(max(end_bar, tot) + max_x * 0.016, idx, f"{tot:.1f} ms", va="center", ha="left",
+                  fontsize=8.2, fontweight="bold", color="#0f172a")
+
+    for sep in (2.5, 5.5):
+        ax_r.axhline(sep, color="#e2e8f0", linestyle="-", linewidth=1.0)
+    ax_r.set_yticks(y_c)
+    ax_r.set_yticklabels([f"{s} · {sz}" for sz, s in ordered], fontsize=8.8)
+    ax_r.invert_yaxis()
+    ax_r.set_xlim(0, max_x)
+    ax_r.set_xlabel("Thời gian thành phần (ms)", fontsize=9.2, color="#1e293b")
+    ax_r.set_title(f"Phân rã thời gian từng stage + H2D/D2H của {version}", fontsize=10.0, fontweight="bold", color="#0f172a", pad=10)
+    _style_axis(ax_r, "x")
+
+    h_l, l_l = ax_l.get_legend_handles_labels()
+    h_r, l_r = ax_r.get_legend_handles_labels()
+    fig.legend(h_l + h_r, l_l + l_r, loc="upper center", bbox_to_anchor=(0.5, 1.03), ncol=9, frameon=False, fontsize=8.5)
+    if version == "V5":
+        fig.text(
+            0.5, -0.02,
+            "Lưu ý: Ở V5, H2D và S1–S3 cộng tổng thời lượng của hai CUDA stream chạy chồng lấn nên tổng thanh có thể vượt mốc Total_ms thực đo (◆).",
+            ha="center", fontsize=8.3, color="#475569", style="italic",
+        )
+    fig.tight_layout(rect=(0, 0.02, 1, 0.94), w_pad=2.2)
+    path = out_dir / f"bottleneck_and_breakdown_{version.lower()}.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_v5_ablation(rows, out_dir):
+    """Two-panel chart for live V5 Sequential vs Dual: (left) Pre-S4 latency dumbbell,
+    (right) Pre-S4 vs End-to-End speedup lollipop illustrating Amdahl's bound."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ordered = sorted(rows, key=lambda r: (("large", "medium", "small").index(r["size"]), BENCHMARK_SITES.index(r["site"])))
+    y = np.arange(len(ordered))
+    labels = [f"{r['site']} · {r['size']}" for r in ordered]
+
+    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(13.8, 4.5), sharey=True, gridspec_kw={"width_ratios": [1.1, 1.0]})
+    fig.patch.set_facecolor("white")
+
+    seq_p = [r["pres4_sequential_avg"] for r in ordered]
+    dual_p = [r["pres4_dual_avg"] for r in ordered]
+    max_p = max(seq_p) * 1.24
+    for idx, (sp, dp, r) in enumerate(zip(seq_p, dual_p, ordered)):
+        ax_l.plot([dp, sp], [idx, idx], color="#0284c7", linewidth=2.2, alpha=0.55, zorder=2)
+        ax_l.scatter([sp], [idx], color="white", edgecolor="#64748b", s=52, linewidth=1.6, zorder=3,
+                     label="V5 Sequential" if idx == 0 else None)
+        ax_l.scatter([dp], [idx], color="#0d9488", edgecolor="white", s=64, linewidth=1.0, zorder=4,
+                     label="V5 Dual (2 stream)" if idx == 0 else None)
+        ax_l.text(sp + max_p * 0.02, idx, f"−{(1 - dp / sp) * 100:.0f}% ({r['pres4_speedup']:.2f}×)",
+                  va="center", ha="left", fontsize=8.2, fontweight="bold", color="#0f766e")
+
+    for sep in (2.5, 5.5):
+        ax_l.axhline(sep, color="#e2e8f0", linestyle="-", linewidth=1.0)
+        ax_r.axhline(sep, color="#e2e8f0", linestyle="-", linewidth=1.0)
+    ax_l.set_yticks(y)
+    ax_l.set_yticklabels(labels, fontsize=8.8)
+    ax_l.invert_yaxis()
+    ax_l.set_xlim(0, max_p)
+    ax_l.set_xlabel("Thời gian đoạn Pre-S4 (ms, nhỏ hơn là tốt hơn)", fontsize=9.2, color="#1e293b")
+    ax_l.set_title("Hiệu quả hai CUDA stream trên đoạn Pre-S4", fontsize=10.0, fontweight="bold", color="#0f172a", pad=10)
+    _style_axis(ax_l, "x")
+
+    # Right panel: paired horizontal bars comparing Pre-S4 speedup vs End-to-End Dual/Seq
+    pre_sp = [r["pres4_speedup"] for r in ordered]
+    e2e_sp = [r["dual_vs_seq"] for r in ordered]
+    h = 0.34
+    ax_r.axvline(1.0, color="#64748b", linestyle="--", linewidth=1.1, zorder=1)
+    ax_r.barh(y - h / 2, pre_sp, height=h, color="#0d9488", alpha=0.88, label="Speedup Pre-S4")
+    e2e_colors = ["#1d4ed8" if v >= 1.0 else "#f59e0b" for v in e2e_sp]
+    ax_r.barh(y + h / 2, e2e_sp, height=h, color=e2e_colors, alpha=0.88, label="Speedup toàn pipeline (Dual/Seq)")
+    max_s = max(max(pre_sp), max(e2e_sp)) * 1.16
+    for idx, (ps, es) in enumerate(zip(pre_sp, e2e_sp)):
+        ax_r.text(ps + 0.015, idx - h / 2, f"{ps:.2f}×", va="center", ha="left", fontsize=7.8, fontweight="bold", color="#0f766e")
+        ax_r.text(es + 0.015, idx + h / 2, f"{es:.2f}×", va="center", ha="left", fontsize=7.8,
+                  fontweight="bold", color="#1d4ed8" if es >= 1.0 else "#b45309")
+
+    ax_r.set_xlim(0.75, max_s)
+    ax_r.set_xlabel("Tỉ số tăng tốc (Dual / Sequential)", fontsize=9.2, color="#1e293b")
+    ax_r.set_title("Đối chiếu tăng tốc Pre-S4 với toàn pipeline (định luật Amdahl)", fontsize=10.0, fontweight="bold", color="#0f172a", pad=10)
+    _style_axis(ax_r, "x")
+
+    h_l, l_l = ax_l.get_legend_handles_labels()
+    h_r, l_r = ax_r.get_legend_handles_labels()
+    fig.legend(h_l + h_r, l_l + l_r, loc="upper center", bbox_to_anchor=(0.5, 1.04), ncol=4, frameon=False, fontsize=8.6)
+    fig.tight_layout(rect=(0, 0, 1, 0.94), w_pad=2.0)
+    path = out_dir / "v5_ablation.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path

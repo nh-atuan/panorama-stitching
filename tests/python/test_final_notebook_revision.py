@@ -146,7 +146,40 @@ class FinalNotebookRevisionTests(unittest.TestCase):
             p1 = fn.plot_speedup_trajectory(data, tmp)
             p2 = fn.plot_bottleneck_shift(data, tmp)
             p3 = fn.plot_best_stage_breakdown(data, "V5", tmp)
-            for p in (p1, p2, p3):
+            mock_prof = {
+                "nsys": {
+                    "v5_seq_site2_large": {
+                        "status": "ok",
+                        "pres4": {
+                            "h2d_to_s4_ms": 18.8, "overlap_ms": 0.0, "overlap_pct": 0.0,
+                            "timeline_ops": [
+                                {"stream": 13, "kind": "memcpy", "start_ms": 0.0, "dur_ms": 2.0},
+                                {"stream": 13, "kind": "kernel", "start_ms": 2.0, "dur_ms": 1.2},
+                                {"stream": 13, "kind": "kernel", "start_ms": 3.22, "dur_ms": 5.5},
+                                {"stream": 14, "kind": "memcpy", "start_ms": 9.4, "dur_ms": 2.0},
+                                {"stream": 14, "kind": "kernel", "start_ms": 11.4, "dur_ms": 7.0},
+                                {"stream": 15, "kind": "kernel", "start_ms": 18.78, "dur_ms": 0.02},
+                            ],
+                        },
+                    },
+                    "v5_dual_site2_large": {
+                        "status": "ok",
+                        "pres4": {
+                            "h2d_to_s4_ms": 13.0, "overlap_ms": 2.5, "overlap_pct": 19.2,
+                            "timeline_ops": [
+                                {"stream": 13, "kind": "memcpy", "start_ms": 0.0, "dur_ms": 2.0},
+                                {"stream": 13, "kind": "kernel", "start_ms": 2.0, "dur_ms": 6.8},
+                                {"stream": 14, "kind": "memcpy", "start_ms": 2.1, "dur_ms": 2.0},
+                                {"stream": 14, "kind": "kernel", "start_ms": 5.0, "dur_ms": 7.8},
+                                {"stream": 15, "kind": "kernel", "start_ms": 12.98, "dur_ms": 0.02},
+                            ],
+                        },
+                    },
+                },
+                "ncu": {},
+            }
+            p4 = fe.plot_v5_nsys_timeline(mock_prof, tmp)
+            for p in (p1, p2, p3, p4):
                 self.assertTrue(p.is_file())
                 self.assertGreater(p.stat().st_size, 5000)
 

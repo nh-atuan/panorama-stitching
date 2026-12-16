@@ -25,7 +25,7 @@ class V5NotebookAnalysisTests(unittest.TestCase):
     def test_no_static_historical_evidence_and_live_profiling_wired(self):
         self.assertFalse((ROOT / "scripts/notebook/final_evidence.json").exists())
         self.assertIn("fe.run_live_profiling", self.sources["thanh-producer"])
-        self.assertIn("fe.v5_live_profiling_html", self.sources["v5-profiling"])
+        self.assertIn("fe.v5_live_profiling_markdown", self.sources["v5-profiling"])
         self.assertIn("fe.plot_v5_nsys_timeline", self.sources["v5-nsys-timeline"])
 
     def test_v5_prose_separates_sort_and_concurrency(self):
@@ -33,7 +33,7 @@ class V5NotebookAnalysisTests(unittest.TestCase):
         for phrase in ("shared memory", "sequential", "dual", "cudaStreamWaitEvent", "Amdahl"):
             self.assertIn(phrase, prose)
         self.assertIn("fn.run_v5_schedule_comparison", self.sources["thanh-producer"])
-        self.assertIn("fn.v5_schedule_table_html", self.sources["v5-ablation-table"])
+        self.assertIn("fn.v5_schedule_table", self.sources["v5-ablation-table"])
         self.assertNotIn("v5-ablation-chart", self.sources)
 
     def test_v5_schedule_table_computes_exact_geomean(self):

@@ -822,8 +822,30 @@ def v5_live_profiling_markdown(profiling):
     return "\n\n".join(parts)
 
 
+def _merge_stream_ops(ops, gap_ms=0.08):
+    """Merge adjacent same-kind operations on a stream to avoid micro-kernel barcode artifacts."""
+    grouped = {}
+    for op in ops:
+        grouped.setdefault((op["stream"], op["kind"]), []).append(op)
+    merged = []
+    for (stream, kind), items in grouped.items():
+        items.sort(key=lambda o: (o["start_ms"], o["dur_ms"]))
+        cur_s = items[0]["start_ms"]
+        cur_e = cur_s + items[0]["dur_ms"]
+        for it in items[1:]:
+            s = it["start_ms"]
+            e = s + it["dur_ms"]
+            if s <= cur_e + gap_ms:
+                cur_e = max(cur_e, e)
+            else:
+                merged.append({"stream": stream, "kind": kind, "start_ms": cur_s, "dur_ms": cur_e - cur_s})
+                cur_s, cur_e = s, e
+        merged.append({"stream": stream, "kind": kind, "start_ms": cur_s, "dur_ms": cur_e - cur_s})
+    return merged
+
+
 def plot_v5_nsys_timeline(profiling, out_dir):
-    """Plot a minimalist two-panel GPU stream timeline directly from live V5 NSYS SQLite traces."""
+    """Plot a clean two-row GPU stream timeline directly from live V5 NSYS SQLite traces."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -837,41 +859,85 @@ def plot_v5_nsys_timeline(profiling, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     style_map = {
-        "memcpy": ("#94a3b8", None, "H2D / D2H Memcpy"),
-        "kernel": ("#1e3a8a", None, "CUDA Kernel (S1–S3)"),
-        "memset": ("#cbd5e1", "///", "Memset"),
+        "memcpy": ("#94a3b8", None, "none", 0.0, "H2D / D2H Memcpy"),
+        "kernel": ("#1e3a8a", None, "none", 0.0, "CUDA Kernel (S1–S3)"),
+        "memset": ("#e2e8f0", "///", "#94a3b8", 0.4, "Memset"),
     }
 
-    fig, axes = plt.subplots(2, 1, figsize=(13.6, 4.9), sharex=True, gridspec_kw={"height_ratios": [1.0, 1.35]})
+    fig, axes = plt.subplots(2, 1, figsize=(10.8, 4.4), sharex=True)
     fig.patch.set_facecolor("white")
-    max_x = max(seq["pres4"]["h2d_to_s4_ms"], dual["pres4"]["h2d_to_s4_ms"]) * 1.15
+    seq_s4 = seq["pres4"]["h2d_to_s4_ms"]
+    dual_s4 = dual["pres4"]["h2d_to_s4_ms"]
+    max_x = max(seq_s4, dual_s4) * 1.16
 
     seen_legend = set()
-    for ax, title, rec in (
-        (axes[0], "V5 Sequential (1 nhánh nối tiếp)", seq),
-        (axes[1], "V5 Dual (2 CUDA stream chạy chồng lấn)", dual),
-    ):
+    for panel_idx, (ax, title, rec) in enumerate((
+        (axes[0], "V5 Sequential (chạy nối tiếp từng ảnh)", seq),
+        (axes[1], "V5 Dual (hai CUDA stream chạy chồng lấn)", dual),
+    )):
         p = rec["pres4"]
-        ops = p["timeline_ops"]
-        streams = sorted({op["stream"] for op in ops})
+        raw_ops = p["timeline_ops"]
+        # Keep only the 2 active image-branch streams (drop idle/S4 stream such as Stream 15)
+        stream_totals = {}
+        stream_first = {}
+        for op in raw_ops:
+            sid = op["stream"]
+            stream_totals[sid] = stream_totals.get(sid, 0.0) + op["dur_ms"]
+            stream_first[sid] = min(stream_first.get(sid, op["start_ms"]), op["start_ms"])
+        top_streams = sorted(stream_totals, key=lambda s: stream_totals[s], reverse=True)[:2]
+        streams = sorted(top_streams, key=lambda s: stream_first[s])
         y_map = {sid: idx for idx, sid in enumerate(streams)}
+        branch_labels = [f"Nhánh ảnh {'AB'[idx]}" if idx < 2 else f"Stream {sid}" for idx, sid in enumerate(streams)]
+
+        ops = _merge_stream_ops([op for op in raw_ops if op["stream"] in y_map])
         for op in ops:
+            if op["kind"] == "memset" and op["dur_ms"] < 0.05:
+                continue
             kind = op["kind"]
-            clr, hatch, text_lbl = style_map.get(kind, ("#64748b", None, kind))
+            clr, hatch, ec, lw, text_lbl = style_map.get(kind, ("#64748b", None, "none", 0.0, kind))
             lbl = text_lbl if kind not in seen_legend else None
             seen_legend.add(kind)
             ax.barh(
-                y_map[op["stream"]], max(0.03, op["dur_ms"]), left=op["start_ms"],
-                height=0.46, color=clr, hatch=hatch, edgecolor="white", linewidth=0.35,
-                alpha=0.92, label=lbl,
+                y_map[op["stream"]], max(0.06, op["dur_ms"]), left=op["start_ms"],
+                height=0.48, color=clr, hatch=hatch, edgecolor=ec, linewidth=lw,
+                alpha=0.95, label=lbl, zorder=3,
             )
+
         s4_ms = p["h2d_to_s4_ms"]
-        ax.axvline(s4_ms, color="#334155", linestyle="--", linewidth=1.3)
-        ax.text(s4_ms + max_x * 0.012, max(0, len(streams) - 1) * 0.5, f"S4 bắt đầu\n{s4_ms:.2f} ms",
-                color="#0f172a", fontsize=8.3, fontweight="bold", va="center", ha="left")
+        ax.axvline(s4_ms, color="#0f172a", linestyle="--", linewidth=1.3, zorder=4)
+        mid_y = (len(streams) - 1) * 0.5 if streams else 0.0
+
+        if panel_idx == 1 and seq_s4 > dual_s4 + 0.15:
+            saved_ms = seq_s4 - dual_s4
+            saved_pct = 100.0 * saved_ms / seq_s4 if seq_s4 > 0 else 0.0
+            ax.axvspan(dual_s4, seq_s4, color="#dbeafe", alpha=0.55, zorder=1)
+            ax.axvline(seq_s4, color="#94a3b8", linestyle=":", linewidth=1.1, zorder=2)
+            ax.annotate(
+                "", xy=(dual_s4, mid_y), xytext=(seq_s4, mid_y),
+                arrowprops=dict(arrowstyle="<->", color="#1e3a8a", lw=1.3),
+                zorder=5,
+            )
+            ax.text(
+                (dual_s4 + seq_s4) / 2.0, mid_y - 0.14,
+                f"Rút ngắn {saved_ms:.2f} ms (−{saved_pct:.1f}%)",
+                ha="center", va="bottom", fontsize=8.4, fontweight="bold", color="#1e3a8a",
+                bbox=dict(boxstyle="round,pad=0.16", facecolor="white", edgecolor="none", alpha=0.85),
+                zorder=6,
+            )
+            ax.text(
+                s4_ms - max_x * 0.012, -0.44, f"S4: {s4_ms:.2f} ms",
+                color="#0f172a", fontsize=8.2, fontweight="bold", va="top", ha="right",
+            )
+        else:
+            ax.text(
+                s4_ms + max_x * 0.014, mid_y, f"S4 bắt đầu\n{s4_ms:.2f} ms",
+                color="#0f172a", fontsize=8.3, fontweight="bold", va="center", ha="left",
+            )
+
         ax.set_yticks(range(len(streams)))
-        ax.set_yticklabels([f"Stream {sid}" for sid in streams], fontsize=8.8, fontweight="bold", color="#1e293b")
+        ax.set_yticklabels(branch_labels, fontsize=9.0, fontweight="bold", color="#1e293b")
         ax.set_ylim(-0.55, max(0.55, len(streams) - 0.45))
+        ax.invert_yaxis()
         ax.set_title(
             f"{title}  ·  H2D → S4: {s4_ms:.2f} ms  |  Chồng lấn: {p['overlap_ms']:.2f} ms ({p['overlap_pct']:.1f}%)",
             fontsize=9.8, fontweight="bold", color="#0f172a", pad=7,
@@ -893,10 +959,10 @@ def plot_v5_nsys_timeline(profiling, out_dir):
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.03), ncol=3, frameon=False, fontsize=8.8)
     fig.text(
         0.5, -0.02,
-        "Biểu đồ timeline dựng trực tiếp từ file SQLite do nsys profile thu trong chính phiên chạy này.",
+        "Biểu đồ dựng trực tiếp từ file SQLite của nsys profile trong chính phiên chạy này (các kernel liên tiếp cùng nhánh được gộp khối liền mạch).",
         ha="center", fontsize=8.2, color="#475569", style="italic",
     )
-    fig.tight_layout(rect=(0, 0.02, 1, 0.94))
+    fig.tight_layout(rect=(0, 0.02, 1, 0.94), h_pad=1.6)
     path = out_dir / "v5_nsys_stream_timeline.png"
     fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
     plt.close(fig)

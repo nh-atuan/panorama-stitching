@@ -130,8 +130,9 @@ Nếu các nguồn mâu thuẫn nhau, agent phải dừng phần việc bị ả
 9. Không chỉ định người duyệt hay quy trình duyệt trong tài liệu của Nhóm. Với vấn đề cần quyết định chung, ghi "báo lại cho cả Nhóm để cùng quyết định".
 10. Không đưa quy định về việc sử dụng công cụ AI vào tài liệu quản lý dự án của Nhóm.
 11. Mọi con số trong lời văn của notebook phải xuất hiện và khớp chính xác với bảng, biểu đồ hoặc output do cell code xuất ra. Notebook build từ chính `src/`, không chép code vào cell bằng `%%writefile`.
-12. Khi dùng agent để viết báo cáo, file markdown hoặc cell markdown trong notebook, agent phải đọc và áp dụng [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) kết hợp quy trình skill `humanizer` (`blader/humanizer`) để loại bỏ dấu hiệu văn AI, câu chữ tự nhiên, rõ ràng và mạch lạc. Sau khi viết xong, rà lại và sửa các chỗ còn dấu hiệu.
-13. Bằng chứng profiling (`nsys`/`ncu`) và đo lường trong báo cáo/notebook không được dùng lại hay nhắc tới các số liệu đo cũ trong quá trình làm trước đó: hoặc không đưa vào, hoặc đo mới trên đúng mã nguồn hiện tại rồi hiển thị trực tiếp từ output mới.
+12. Khi viết báo cáo hoặc markdown, áp dụng [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) kết hợp skill `humanizer` (`blader/humanizer`) để bỏ dấu hiệu văn AI, câu chữ tự nhiên và mạch lạc; viết xong phải rà sửa lại.
+13. Bằng chứng profiling (`nsys`/`ncu`) và đo lường trong báo cáo/notebook không dùng lại hay nhắc tới số liệu cũ: hoặc bỏ hẳn, hoặc đo mới trên mã nguồn hiện tại rồi hiển thị trực tiếp từ output mới.
+14. Trình bày notebook nộp bài: đầu notebook gọn (tiêu đề, link video, 1 câu hướng dẫn trỏ `README.md`, mục lục đa cấp không bullet tròn trước mục con đánh số); đưa tổng quan pipeline vào Mục 2. Sơ đồ Mục 2 mô tả pipeline tổng quát, tối giản trung tính (không màu mè, không chú thích riêng một phiên bản). Tách từng output chính ra cell riêng xen kẽ phân tích; Mục 3 đọc tham số thành bảng từ `src/common/`, Mục 4 gồm 1 panorama đại diện (gallery đủ ở Mục 8), Mục 4–5 giữ code ngắn, Mục 6 mô tả key code changes gọn không in khối code dài. Bảng giữ Markdown mặc định của Colab; biểu đồ dùng tông học thuật tối giản ít màu, đúng loại dữ liệu.
 
 ### 7.1 Quy ước cho slide thuyết trình (Beamer)
 

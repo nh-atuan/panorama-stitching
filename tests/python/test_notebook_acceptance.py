@@ -120,7 +120,7 @@ class AcceptanceTests(unittest.TestCase):
                     scope.update(fn=fn, fe=fe, PROFILING={"nsys": {}, "ncu": {}}, CHART_DIR=Path(folder) / "charts",
                                  HTML=lambda x: x, SVG=lambda x: x, Image=lambda **k: k, Markdown=lambda x: x,
                                  display=lambda *a, **k: None)
-                    for role in ("pipeline-diagram", "method-settings", "v0-code", "v1-code",
+                    for role in ("pipeline-diagram", "method-settings",
                                  "v1-profiling", "v2-profiling", "v3-profiling",
                                  "v4-profiling", "v5-profiling", "v5-nsys-timeline"):
                         exec(compile(by_id[role].source, role, "exec"), scope)

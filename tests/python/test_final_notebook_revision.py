@@ -60,6 +60,10 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         self.assertNotIn("slides/", code)
         self.assertNotIn("docs/report/", code)
         self.assertNotIn("show_source_block", code)
+        self.assertNotIn("show_source_lines", code)
+        self.assertIn("fn.plot_speedup_trajectory", self.sources["thanh-charts"])
+        self.assertIn("fn.plot_bottleneck_shift", self.sources["chart-heatmap"])
+        self.assertIn("fn.plot_best_stage_breakdown", self.sources["chart-breakdown"])
         self.assertIn("local source package (no Git metadata)", self.sources["runtime-setup"])
 
     def test_required_ai_declaration_and_course_sample_policy(self):
@@ -115,6 +119,36 @@ class FinalNotebookRevisionTests(unittest.TestCase):
     def test_essential_code_roles_present(self):
         ids = {c["id"] for c in self.cells if c["cell_type"] == "code"}
         self.assertTrue(set(CODE_ROLES).issubset(ids))
+
+    def test_minimalist_charts_render_cleanly(self):
+        summary = []
+        for v_num in (0, 1, 2, 3, 4, 5):
+            v_lbl = f"V{v_num}"
+            scale = {0: 1.0, 1: 0.12, 2: 0.04, 3: 0.02, 4: 0.019, 5: 0.018}[v_num]
+            for site_idx, site in enumerate(fn.BENCHMARK_SITES, start=1):
+                for sz_idx, size in enumerate(fn.SIZES, start=1):
+                    base = 500.0 * sz_idx * (1.0 + 0.1 * site_idx) * scale
+                    row = {
+                        "version": v_lbl, "site": site, "size": size, "stat": "average",
+                        "S1_ms": base * 0.04, "S2_ms": base * 0.10, "S3_ms": base * 0.03,
+                        "S4_ms": base * 0.02, "S5_ms": base * 0.48, "S6_ms": base * 0.25,
+                        "H2D_ms": 0.0 if v_num == 0 else base * 0.05,
+                        "D2H_ms": 0.0 if v_num == 0 else base * 0.03,
+                        "Total_Kernel_ms": 0.0 if v_num == 0 else base * 0.92,
+                        "Total_ms": base,
+                        "hot_stage": "S5",
+                    }
+                    summary.append(row)
+        data = fn.BenchmarkData(
+            Path("."), {"versions": [0, 1, 2, 3, 4, 5]}, summary, [], [],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = fn.plot_speedup_trajectory(data, tmp)
+            p2 = fn.plot_bottleneck_shift(data, tmp)
+            p3 = fn.plot_best_stage_breakdown(data, "V5", tmp)
+            for p in (p1, p2, p3):
+                self.assertTrue(p.is_file())
+                self.assertGreater(p.stat().st_size, 5000)
 
 
 if __name__ == "__main__":

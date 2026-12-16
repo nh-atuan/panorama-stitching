@@ -788,46 +788,45 @@ def verify_live_parity(data):
 
 # ---------------------------------------------------------------- styled HTML tables
 
-STYLE_BEST = "background:#dcfce7; color:#166534; font-weight:700;"
-STYLE_SUMMARY = "background:#eef2f7; color:#0f172a; font-weight:600; border-top:2px solid #94a3b8;"
-STYLE_WARN = "background:#fef3c7; color:#92400e; font-weight:600;"
-STYLE_HOT = "background:#fffbeb; color:#92400e; font-weight:600;"
-STYLE_FAIL = "background:#fee2e2; color:#991b1b; font-weight:600;"
-STYLE_ACCENT = "background:#e0f2fe; color:#075985; font-weight:600;"
-STYLE_TOTAL = "font-weight:600; color:#0f172a;"
+STYLE_BEST = "background-color:rgba(30, 58, 138, 0.14); font-weight:700;"
+STYLE_SUMMARY = "border-top:1.5px solid rgba(128, 128, 128, 0.55); font-weight:600;"
+STYLE_WARN = "background-color:rgba(230, 159, 0, 0.32); font-weight:700;"
+STYLE_HOT = "background-color:rgba(230, 159, 0, 0.22); font-weight:600;"
+STYLE_FAIL = "background-color:rgba(220, 38, 38, 0.16); font-weight:600;"
+STYLE_ACCENT = "background-color:rgba(30, 58, 138, 0.10); font-weight:600;"
+STYLE_TOTAL = "font-weight:600;"
 
 
 def render_html_table(headers, rows, align=None, cell_styles=None, row_styles=None, note=None):
-    """Render a clean inline-CSS HTML table compatible with Colab (light/dark) and Chromium PDF."""
+    """Render a minimalist Midterm-style HTML table (thin rules, translucent highlights, theme-safe)."""
     align = align or ["left"] * len(headers)
     cell_styles = cell_styles or {}
     row_styles = row_styles or {}
 
-    parts = ['<div style="overflow-x:auto; margin:6px 0 12px 0;">']
+    parts = ['<div style="overflow-x:auto; margin:4px 0 14px 0;">']
     if note:
         parts.append(
-            f'<div style="font-size:12px; color:#475569; margin:0 0 6px 0; font-style:italic;">'
+            f'<div style="font-size:13px; opacity:0.8; margin:0 0 6px 0;">'
             f'{html.escape(note)}</div>'
         )
     parts.append(
-        '<table style="border-collapse:collapse; width:100%; font-size:12.5px; line-height:1.45; '
-        'color:#1e293b; background:#ffffff; border:1px solid #cbd5e1; '
-        'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'DejaVu Sans\',Arial,sans-serif;">'
+        '<table style="border-collapse:collapse; font-size:13.5px; line-height:1.45; '
+        'margin:0;">'
     )
     parts.append("<thead><tr>")
     for idx, col in enumerate(headers):
         al = align[idx] if idx < len(align) else "left"
         parts.append(
-            f'<th style="text-align:{al}; background:#f1f5f9; color:#0f172a; font-weight:600; '
-            f'padding:6px 9px; border-bottom:2px solid #94a3b8; border-right:1px solid #e2e8f0; '
+            f'<th style="text-align:{al}; font-weight:600; '
+            f'padding:6px 12px; border-bottom:1.5px solid #888; '
             f'white-space:nowrap;">{html.escape(str(col))}</th>'
         )
     parts.append("</tr></thead><tbody>")
 
     for r_idx, row in enumerate(rows):
-        base_bg = "#f8fafc" if r_idx % 2 == 1 else "#ffffff"
-        r_style = row_styles.get(r_idx, f"background:{base_bg};")
-        parts.append(f'<tr style="{r_style}">')
+        r_style = row_styles.get(r_idx, "")
+        tr_attr = f' style="{r_style}"' if r_style else ""
+        parts.append(f"<tr{tr_attr}>")
         for c_idx, val in enumerate(row):
             al = align[c_idx] if c_idx < len(align) else "left"
             extra = cell_styles.get((r_idx, c_idx), "")
@@ -836,9 +835,9 @@ def render_html_table(headers, rows, align=None, cell_styles=None, row_styles=No
             else:
                 rendered = html.escape(str(val))
             parts.append(
-                f'<td style="text-align:{al}; padding:5px 9px; border-bottom:1px solid #e2e8f0; '
-                f'border-right:1px solid #f1f5f9; font-variant-numeric:tabular-nums; '
-                f'white-space:nowrap; {extra}">{rendered}</td>'
+                f'<td style="text-align:{al}; padding:5px 12px; '
+                f'border-bottom:1px solid rgba(128,128,128,0.25); '
+                f'font-variant-numeric:tabular-nums; white-space:nowrap; {extra}">{rendered}</td>'
             )
         parts.append("</tr>")
 
@@ -901,13 +900,13 @@ def parameters_table_html(repo_root):
     for r_idx, (stage, name, val, rel, meaning) in enumerate(extract_parameter_rows(repo_root)):
         rows.append([
             stage,
-            ("raw", f'<code style="font-size:12px; color:#0f172a;">{html.escape(name)}</code>'),
+            ("raw", f'<code style="font-size:12.5px;">{html.escape(name)}</code>'),
             val,
-            ("raw", f'<code style="font-size:11.5px; color:#475569;">{html.escape(rel)}</code>'),
+            ("raw", f'<code style="font-size:12px; opacity:0.85;">{html.escape(rel)}</code>'),
             meaning,
         ])
-        cell_styles[(r_idx, 0)] = "font-weight:600; color:#334155;"
-        cell_styles[(r_idx, 2)] = "font-weight:600; color:#075985;"
+        cell_styles[(r_idx, 0)] = "font-weight:600;"
+        cell_styles[(r_idx, 2)] = "font-weight:600;"
         cell_styles[(r_idx, 4)] = "white-space:normal;"
     return render_html_table(headers, rows, align=align, cell_styles=cell_styles)
 
@@ -1079,8 +1078,8 @@ def geomean_summary_table_html(data):
         best_jump_r = max(numeric_cols[5], key=lambda item: item[1] or 0.0)[0]
         cell_styles[(best_jump_r, 5)] = STYLE_ACCENT
     best_overall_r = max(numeric_cols[4], key=lambda item: item[1] or 0.0)[0]
-    row_styles[best_overall_r] = "background:#f0fdf4; font-weight:600;"
-    cell_styles[(best_overall_r, 0)] = "color:#166534; font-weight:700;"
+    row_styles[best_overall_r] = "background-color:rgba(30, 58, 138, 0.07); font-weight:600;"
+    cell_styles[(best_overall_r, 0)] = "font-weight:700;"
     return render_html_table(headers, body, align=align, cell_styles=cell_styles, row_styles=row_styles)
 
 
@@ -1167,7 +1166,7 @@ def v5_schedule_table_html(rows):
         if r_idx == best_pre:
             cell_styles[(r_idx, 7)] = STYLE_BEST
         elif r["pres4_speedup"] >= 1.25:
-            cell_styles[(r_idx, 7)] = "color:#166534; font-weight:600;"
+            cell_styles[(r_idx, 7)] = STYLE_ACCENT
 
     gm_idx = len(body)
     gm_dual = geomean(r["dual_vs_seq"] for r in rows)
@@ -1617,6 +1616,213 @@ def plot_v5_ablation(rows, out_dir):
     fig.legend(h_l + h_r, l_l + l_r, loc="upper center", bbox_to_anchor=(0.5, 1.04), ncol=4, frameon=False, fontsize=8.6)
     fig.tight_layout(rect=(0, 0, 1, 0.94), w_pad=2.0)
     path = out_dir / "v5_ablation.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_speedup_trajectory(data, out_dir):
+    """Single-panel minimalist line chart: Geomean speedup V1->V5 across Small, Medium, Large."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gpu_versions = [v for v in data.versions if v != "V0"]
+    v0_avg = data.averages("V0")
+    avgs = {v: data.averages(v) for v in gpu_versions}
+
+    fig, ax = plt.subplots(figsize=(8.8, 4.5))
+    fig.patch.set_facecolor("white")
+
+    x = np.arange(len(gpu_versions))
+    series = {}
+    for size in SIZES:
+        gms = [
+            geomean([v0_avg[(s, size)]["Total_ms"] / avgs[v][(s, size)]["Total_ms"] for s in BENCHMARK_SITES])
+            for v in gpu_versions
+        ]
+        series[size] = gms
+        st = SIZE_STYLE[size]
+        ax.plot(
+            x, gms, color=st["color"], linestyle=st["ls"], marker=st["marker"],
+            markersize=6.8, linewidth=st["lw"], markeredgecolor="white", markeredgewidth=1.0,
+            label=SIZE_DISPLAY[size],
+        )
+
+    max_y = max(max(gms) for gms in series.values()) * 1.18
+    ax.set_ylim(-max_y * 0.05, max_y)
+    min_gap = max_y * 0.10
+    for xi in range(len(gpu_versions)):
+        pts = sorted([(series[sz][xi], sz) for sz in SIZES], key=lambda t: t[0])
+        targets = []
+        for idx_p, (val, sz) in enumerate(pts):
+            if idx_p == 0:
+                y_lbl = val - max_y * 0.06 if xi > 0 else max(val - max_y * 0.02, -max_y * 0.015)
+            elif idx_p == len(pts) - 1:
+                y_lbl = val + max_y * 0.06
+            else:
+                y_lbl = val - max_y * 0.055 if (pts[2][0] - val) < min_gap else val + max_y * 0.045
+            targets.append([y_lbl, val, sz])
+        for k in range(1, len(targets)):
+            if targets[k][0] < targets[k - 1][0] + min_gap:
+                targets[k][0] = targets[k - 1][0] + min_gap
+        for y_lbl, val, sz in targets:
+            dx = 14 if (xi == 0 and sz != pts[-1][1]) else 0
+            ha = "left" if dx > 0 else "center"
+            txt_color = "#1e3a8a" if sz == "large" else ("#334155" if sz == "medium" else "#64748b")
+            ax.annotate(
+                f"{val:.1f}×", (xi, y_lbl), textcoords="offset points", xytext=(dx, 0),
+                ha=ha, va="center", fontsize=8.8, fontweight="bold" if sz == "large" else "normal",
+                color=txt_color,
+                bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.88),
+            )
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(gpu_versions, fontweight="bold", fontsize=9.5)
+    ax.set_xlim(-0.25, len(gpu_versions) - 0.72)
+    ax.set_ylabel("Geomean speedup so với V0 (×)", fontsize=9.8, color="#1e293b")
+    ax.set_title("Quỹ đạo tăng tốc Geomean từ V1 đến V5 theo độ phân giải", fontsize=10.8, fontweight="bold", color="#0f172a", pad=12)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.8)
+    _style_axis(ax, "y")
+
+    fig.tight_layout()
+    path = out_dir / "speedup_trajectory.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_bottleneck_shift(data, out_dir):
+    """Single-panel minimalist 100% horizontal stacked bar showing bottleneck shift V0->V5 at Large."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    comp_cols = ["H2D_ms", *BASE_STAGE_COLUMNS, "D2H_ms"]
+    comp_labels = ["H2D", *STAGES, "D2H"]
+    comp_styles = [STAGE_PALETTE[k] for k in comp_labels]
+
+    versions = data.versions
+    y_v = np.arange(len(versions))
+    left_acc = np.zeros(len(versions))
+
+    fig, ax = plt.subplots(figsize=(9.2, 4.3))
+    fig.patch.set_facecolor("white")
+
+    for col, lbl, (clr, hatch) in zip(comp_cols, comp_labels, comp_styles):
+        shares = []
+        for v in versions:
+            v_avg = data.averages(v)
+            vals_all = []
+            for s in BENCHMARK_SITES:
+                row = v_avg[(s, "large")]
+                denom = sum((row[c] or 0.0) for c in comp_cols)
+                vals_all.append(100.0 * (row[col] or 0.0) / denom if denom > 0 else 0.0)
+            shares.append(sum(vals_all) / len(vals_all))
+        shares = np.array(shares)
+        ax.barh(
+            y_v, shares, left=left_acc, height=0.58, color=clr, hatch=hatch,
+            edgecolor="white", linewidth=0.9, label=lbl,
+        )
+        for idx, sh in enumerate(shares):
+            if sh >= 8.0:
+                dark = lbl in ("S4", "S5", "S6", "D2H")
+                ax.text(
+                    left_acc[idx] + sh / 2.0, idx, f"{lbl}\n{sh:.0f}%",
+                    ha="center", va="center", fontsize=8.2, fontweight="bold",
+                    color="white" if dark else "#0f172a",
+                )
+        left_acc += shares
+
+    ax.set_yticks(y_v)
+    ax.set_yticklabels(versions, fontweight="bold", fontsize=9.5)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Tỷ trọng thành phần thời gian trên ảnh Large 4K (%)", fontsize=9.6, color="#1e293b")
+    ax.set_title("Dịch chuyển điểm nghẽn từ V0 đến V5 (trung bình 3 cảnh Large)", fontsize=10.8, fontweight="bold", color="#0f172a", pad=26)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.11), ncol=8, frameon=False, fontsize=8.6, handlelength=1.4)
+    _style_axis(ax, "x")
+
+    fig.tight_layout()
+    path = out_dir / "bottleneck_shift.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_best_stage_breakdown(data, version, out_dir):
+    """Single-panel sorted horizontal bar chart of mean per-stage + H2D/D2H latency (ms) for `version`
+    at Large (4K) and Medium (1080p), avoiding overlapping-bar confusion."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    avgs = data.averages(version)
+    components = [
+        ("S5", "S5_ms", "S5 · Homography"),
+        ("S6", "S6_ms", "S6 · Warp & Blend"),
+        ("H2D", "H2D_ms", "H2D · Truyền ảnh"),
+        ("S2", "S2_ms", "S2 · Keypoint FAST"),
+        ("D2H", "D2H_ms", "D2H · Xuất panorama"),
+        ("S1", "S1_ms", "S1 · Tiền xử lý"),
+        ("S3", "S3_ms", "S3 · BRIEF descriptor"),
+        ("S4", "S4_ms", "S4 · Ghép cặp"),
+    ]
+    rows = []
+    for key, col, label in components:
+        large_ms = sum((avgs[(s, "large")][col] or 0.0) for s in BENCHMARK_SITES) / len(BENCHMARK_SITES)
+        med_ms = sum((avgs[(s, "medium")][col] or 0.0) for s in BENCHMARK_SITES) / len(BENCHMARK_SITES)
+        rows.append((key, label, large_ms, med_ms))
+    rows.sort(key=lambda item: item[2], reverse=True)
+
+    y = np.arange(len(rows))
+    h = 0.36
+    large_vals = [r[2] for r in rows]
+    med_vals = [r[3] for r in rows]
+    max_x = max(max(large_vals), max(med_vals)) * 1.20
+
+    fig, ax = plt.subplots(figsize=(9.0, 4.6))
+    fig.patch.set_facecolor("white")
+
+    ax.barh(y - h / 2, large_vals, height=h, color="#1e3a8a", edgecolor="white", linewidth=0.6, label="Large (4K)")
+    ax.barh(y + h / 2, med_vals, height=h, color="#94a3b8", edgecolor="white", linewidth=0.6, label="Medium (1080p)")
+
+    for idx, (lv, mv) in enumerate(zip(large_vals, med_vals)):
+        ax.text(lv + max_x * 0.014, idx - h / 2, f"{lv:.2f} ms", va="center", ha="left",
+                fontsize=8.3, fontweight="bold", color="#1e3a8a")
+        ax.text(mv + max_x * 0.014, idx + h / 2, f"{mv:.2f} ms", va="center", ha="left",
+                fontsize=8.1, color="#475569")
+
+    ax.set_yticks(y)
+    ax.set_yticklabels([r[1] for r in rows], fontsize=9.0, color="#0f172a")
+    ax.invert_yaxis()
+    ax.set_xlim(0, max_x)
+    ax.set_xlabel("Thời gian trung bình trên 3 cảnh chuẩn (ms)", fontsize=9.6, color="#1e293b")
+    ax.set_title(f"Phân rã thời gian từng thành phần của phiên bản nhanh nhất ({version})", fontsize=10.8, fontweight="bold", color="#0f172a", pad=12)
+    ax.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.8)
+    _style_axis(ax, "x")
+
+    tot_large = sum(avgs[(s, "large")]["Total_ms"] for s in BENCHMARK_SITES) / len(BENCHMARK_SITES)
+    tot_med = sum(avgs[(s, "medium")]["Total_ms"] for s in BENCHMARK_SITES) / len(BENCHMARK_SITES)
+    note = f"Tổng thời gian thực đo trung bình: Large {tot_large:.1f} ms · Medium {tot_med:.1f} ms"
+    if version == "V5":
+        note += " (H2D và S1–S3 chạy chồng lấn trên hai CUDA stream)."
+    fig.text(0.5, -0.02, note, ha="center", fontsize=8.4, color="#475569", style="italic")
+
+    fig.tight_layout(rect=(0, 0.02, 1, 1))
+    path = out_dir / f"best_stage_breakdown_{version.lower()}.png"
     fig.savefig(path, dpi=160, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return path

@@ -367,10 +367,11 @@ def write_summary_md(path, rows, environment, debug_configs, version=0, failures
     headers_avg = ["Site", "Size", *stages, "Total", *extra_headers, "Hot stage", "p", "1/(1-p)"]
     headers_min = ["Site", "Size", *stages, "Total", *extra_headers]
 
+    warmup_note = "one untimed warm-up" if version == 0 else "four untimed warm-ups"
     sections = [
         f"# V{version} benchmark",
         f"GPU: {environment['gpu']}. CPU: {environment['cpu']}. Time (UTC): {environment['time_utc']}. "
-        f"Runs per configuration: {environment['runs']}, after one untimed warm-up.",
+        f"Runs per configuration: {environment['runs']}, after {warmup_note}.",
         "## Average (ms, share of Total_ms)",
         markdown_table(headers_avg, average_body),
         "## Minimum (ms)",

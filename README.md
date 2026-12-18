@@ -119,7 +119,7 @@ Cú pháp chung:
 ./build/stitch <left_image> <right_image> <output_image> --version <0|1|2|3|4|5> [--runs N] [--debug] [--v5-schedule sequential|dual] [--v5-detail-csv path]
 ```
 
-Mặc định `--runs` là `5`. Chương trình luôn chạy 1 lượt warm-up không tính giờ trước khi đo `N` lượt chính thức, và không tính thời gian đọc/ghi ảnh đĩa vào thời gian pipeline. Bảng thời gian CSV được in ra `stdout`; thông tin chẩn đoán (khi bật `--debug`) được in ra `stderr`.
+Mặc định `--runs` là `5`. Chương trình luôn chạy warm-up không tính giờ (1 lượt cho `V0`, 4 lượt cho `V1`–`V5`) trước khi đo `N` lượt chính thức, và không tính thời gian đọc/ghi ảnh đĩa vào thời gian pipeline. Bảng thời gian CSV được in ra `stdout`; thông tin chẩn đoán (khi bật `--debug`) được in ra `stderr`.
 
 Ví dụ chạy ghép cặp `site1/large` với `V0`, `V4` và `V5`:
 

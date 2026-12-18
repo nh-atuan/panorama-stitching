@@ -415,8 +415,10 @@ std::string gpu_csv_header(int version) {
     return header + ",Total_ms,H2D_ms,D2H_ms,Total_Kernel_ms\n";
 }
 
-// One H2D -> S1..S6 -> D2H run on `stream`. The warm-up (measure = false) sizes the pinned
-// output from the canvas; a timed run fails when S6 gives another canvas.
+constexpr int kGpuWarmupRuns = 4;
+
+// One H2D -> S1..S6 -> D2H run on `stream`. The first warm-up (measure = false) sizes the pinned
+// output from the canvas; subsequent warm-ups and timed runs fail when S6 gives another canvas.
 TimingStats run_gpu_once(int version, DeviceWorkspace& workspace, const Config& config,
                          const std::uint8_t* host_a, const std::uint8_t* host_b,
                          HostPanorama& output, cudaStream_t stream, GpuEvents& events,
@@ -454,7 +456,7 @@ TimingStats run_gpu_once(int version, DeviceWorkspace& workspace, const Config& 
     if (failure.on_device) fail("Device-side check in S3-S5 failed.", status);
     check_stage(status, failure.stage);
     // S6 has waited for its setup kernel, so the canvas geometry is already on the Host.
-    if (!measure) {
+    if (!measure && !output.pixels) {
         reserve_host_panorama(workspace.canvas, output);
     } else if (!same_canvas(workspace.canvas, output.geometry)) {
         fail("S6 canvas changed between runs.", ErrorCode::InvalidCanvas);
@@ -545,7 +547,7 @@ int run_gpu(const CliOptions& options, OutputFormat format, const Image& left,
     if (options.debug) {
         std::cerr << "[debug] GPU=" << properties.name << " version=" << version << " seed=" << config.seed
                   << " runs=" << options.runs << '\n'
-                  << "[debug] One warm-up (not timed).\n";
+                  << "[debug] " << kGpuWarmupRuns << " warm-up runs (not timed).\n";
     }
     // Declaration order ensures stream completion before pinned/device buffers die,
     // including exceptions during a partially queued run.
@@ -562,8 +564,10 @@ int run_gpu(const CliOptions& options, OutputFormat format, const Image& left,
     GpuEvents events;
     KernelTiming kernels;
     DeviceCounts after_s2;
-    run_gpu_once(version, owner.view, config, input_a.get(), input_b.get(), output, stream.get(),
-                 events, kernels, false, options.debug ? &after_s2 : nullptr);
+    for (int warmup = 0; warmup < kGpuWarmupRuns; ++warmup) {
+        run_gpu_once(version, owner.view, config, input_a.get(), input_b.get(), output, stream.get(),
+                     events, kernels, false, (warmup == 0 && options.debug) ? &after_s2 : nullptr);
+    }
     kernels.prepare();
     TimingSummary summary;
     std::cout.imbue(std::locale::classic());
@@ -610,7 +614,8 @@ int run_gpu_v5(const CliOptions& options, OutputFormat format, const Image& left
         CUDA_CHECK(cudaGetDeviceProperties(&properties, device));
         std::cerr << "[debug] GPU=" << properties.name << " version=5 seed=" << config.seed
                   << " runs=" << options.runs << '\n'
-                  << "[debug] version=5 seed=" << config.seed << " runs=" << options.runs << '\n';
+                  << "[debug] version=5 seed=" << config.seed << " runs=" << options.runs << '\n'
+                  << "[debug] " << kGpuWarmupRuns << " warm-up runs (not timed).\n";
     }
     const V5Schedule mode = options.v5_schedule == "sequential"
         ? V5Schedule::Sequential : V5Schedule::DualStream;
@@ -635,13 +640,14 @@ int run_gpu_v5(const CliOptions& options, OutputFormat format, const Image& left
     TimingSummary summary;
     std::cout.imbue(std::locale::classic());
     std::cout << std::fixed << std::setprecision(9);
-    for (int index = 0; index <= options.runs; ++index) {
-        const bool measured = index != 0;
+    for (int index = 0; index < kGpuWarmupRuns + options.runs; ++index) {
+        const bool measured = index >= kGpuWarmupRuns;
+        const int run_index = index - kGpuWarmupRuns + 1;
         const auto start = std::chrono::steady_clock::now();
         V1StageFailure failure;
         const ErrorCode code = v5_run_stages(input_a, input_b, config, owner, mode, kernels, measured, failure);
         check_stage(code, failure.stage);
-        if (!measured) reserve_host_panorama(owner.view.canvas, output);
+        if (!measured && !output.pixels) reserve_host_panorama(owner.view.canvas, output);
         else if (!same_canvas(owner.view.canvas, output.geometry))
             fail("V5 canvas changed between runs.", ErrorCode::InvalidCanvas);
         TimingStats timing;
@@ -651,16 +657,18 @@ int run_gpu_v5(const CliOptions& options, OutputFormat format, const Image& left
             image.stride * image.height, measured, timing, detail);
         if (copied != ErrorCode::Success) fail("V5 panorama D2H failed.", copied);
         if (!measured) {
-            kernels.prepare();
-            std::cout << gpu_csv_header(5);
+            if (index + 1 == kGpuWarmupRuns) {
+                kernels.prepare();
+                std::cout << gpu_csv_header(5);
+            }
             continue;
         }
         timing.end_to_end_ms = std::chrono::duration<double, std::milli>(
             owner.download_completed - start).count();
         timing.total_kernel_ms = kernels.milliseconds();
         summary.add(timing);
-        print_timing(std::to_string(index), timing, 5);
-        if (detail_csv.is_open()) v5_write_detail(detail_csv, index, mode, detail);
+        print_timing(std::to_string(run_index), timing, 5);
+        if (detail_csv.is_open()) v5_write_detail(detail_csv, run_index, mode, detail);
     }
     Image image = owner.view.canvas.image;
     image.data = output.pixels->get();

@@ -25,11 +25,12 @@ class V5NotebookAnalysisTests(unittest.TestCase):
     def test_no_static_historical_evidence_and_live_profiling_wired(self):
         self.assertFalse((ROOT / "scripts/notebook/final_evidence.json").exists())
         self.assertIn("fe.run_live_profiling", self.sources["thanh-producer"])
+        self.assertIn("fe.v4_pres4_bottleneck_markdown", self.sources["v4-pres4-bottleneck"])
         self.assertIn("fe.v5_live_profiling_markdown", self.sources["v5-profiling"])
         self.assertIn("fe.plot_v5_nsys_timeline", self.sources["v5-nsys-timeline"])
 
     def test_v5_prose_separates_sort_and_concurrency(self):
-        prose = self.sources["v5"] + "\n" + self.sources["v5-analysis"]
+        prose = "\n".join(self.sources[cid] for cid in ("v5", "v5-idea-impl", "v5-analysis"))
         for phrase in ("shared memory", "sequential", "dual", "cudaStreamWaitEvent", "Amdahl"):
             self.assertIn(phrase, prose)
         self.assertIn("fn.run_v5_schedule_comparison", self.sources["thanh-producer"])

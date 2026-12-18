@@ -92,11 +92,20 @@ class FinalNotebookRevisionTests(unittest.TestCase):
         empty_prof = {"nsys": {}, "ncu": {}}
         for render in (
             fe.v1_live_profiling_markdown, fe.v2_live_profiling_markdown, fe.v3_live_profiling_markdown,
+            fe.v3_s6_bottleneck_markdown, fe.v4_pres4_bottleneck_markdown,
             fe.v4_live_profiling_markdown, fe.v5_live_profiling_markdown,
         ):
             out = render(empty_prof)
             self.assertIsInstance(out, str)
             self.assertTrue(out.strip())
+        ids = [c["id"] for c in self.cells]
+        for md_id, prof_id in (
+            ("v2", "v1-profiling"),
+            ("v3", "v2-profiling"),
+            ("v4", "v3-s6-bottleneck"),
+            ("v5", "v4-pres4-bottleneck"),
+        ):
+            self.assertEqual(ids.index(prof_id), ids.index(md_id) + 1, f"{prof_id} should appear right after {md_id} bottleneck")
         ncu_sample = (
             '==PROF== Connected\n'
             '"ID","Process ID","Kernel Name","Metric Name","Metric Unit","Metric Value"\n'

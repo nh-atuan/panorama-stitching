@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Authors: Le Ha Thanh Chuong (23120195)
+# Authors: Le Ha Thanh Chuong (23120195), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
 """Package committed source only; resolve public SHA or verified offline source without fallback."""
@@ -18,7 +18,7 @@ from notebook.midterm_notebook import safe_extract, sha256
 from notebook.package_s6_verification import EXTENSIONS, PREFIXES
 
 MANIFEST = "source_manifest.json"
-ROOT_FILES = {"README.md", "Group16_Final.ipynb", "Group16_P11_T06_Acceptance.ipynb"}
+ROOT_FILES = {"README.md", "Group16_Final.ipynb"}
 
 
 def command(root, *args, binary=False):

@@ -1,7 +1,7 @@
 % Authors: Le Thuong De (23120232), Nguyen Ho Anh Tuan (23120185). External source: none.
 % Performance results and profiling module (included by project.tex and performance-preview.tex).
 \begin{frame}{Tổng hợp hiệu năng V0--V5 và quy chuẩn đo}
-\scriptsize\textbf{Quy chuẩn đo:} Google Colab NVIDIA Tesla T4 (16 GB, \texttt{sm\_75}, \texttt{nvcc -O2 -\/-fmad=false}), cùng một phiên đo duy nhất; 3 địa điểm $\times$ 3 cỡ ảnh (9 ca chuẩn); 1 warm-up (V0) / 4 warm-up (V1--V5) trước 5 lượt bấm giờ; loại trừ I/O đĩa.
+\scriptsize Quy chuẩn đo: Google Colab NVIDIA Tesla T4 (16 GB, \texttt{sm\_75}, \texttt{nvcc -O2 -\/-fmad=false}), cùng một phiên đo duy nhất; 3 địa điểm $\times$ 3 cỡ ảnh (9 ca chuẩn); 1 warm-up (V0) / 4 warm-up (V1--V5) trước 5 lượt bấm giờ; loại trừ I/O đĩa.
 \vspace{-2pt}
 \begin{table}
 \centering
@@ -28,17 +28,17 @@ V5 (Hai CUDA stream) & 46,52$\times$ & 1,03$\times$ & 34,40$\times$ & 51,45$\tim
 \begin{frame}{Dịch chuyển điểm nghẽn và giới hạn Amdahl}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.56\textwidth}
-\textbf{Chuỗi dịch chuyển điểm nghẽn (V1--V5)}
+Chuỗi dịch chuyển điểm nghẽn (V1--V5)
 \footnotesize
 \begin{itemize}
-\item \textbf{V1:} S5 chiếm 90--99\% tổng thời gian trên cả 9 ca chuẩn.
-\item \textbf{V2 $\rightarrow$ V3:} Song song hóa RANSAC giảm S5 1,7--66,4$\times$ (GM 6,28$\times$ so với V1); tối ưu vi kiến trúc (warp-shuffle, shared memory DLT/SVD, batch) tăng thêm 1,74$\times$.
-\item \textbf{Sau V3 $\rightarrow$ V4:} S6 nổi lên thành stage lớn nhất (45,9\% trên \texttt{site2/large}); gộp một lượt tăng S6 1,06$\times$ (tổng 1,03$\times$).
-\item \textbf{Sau V4 $\rightarrow$ V5:} Tiền S4 (H2D + S1--S3) chiếm 22,0\% trên \texttt{site2/large}; hai stream và tối ưu sort S2 tăng tiền S4 1,28$\times$ GM (tổng 1,03$\times$, thắng V4 9/9 ca).
+\item V1: S5 chiếm 90--99\% tổng thời gian trên cả 9 ca chuẩn.
+\item V2 $\rightarrow$ V3: Song song hóa RANSAC giảm S5 1,7--66,4$\times$ (GM 6,28$\times$ so với V1); tối ưu vi kiến trúc (warp-shuffle, shared memory DLT/SVD, batch) tăng thêm 1,74$\times$.
+\item Sau V3 $\rightarrow$ V4: S6 nổi lên thành stage lớn nhất (45,9\% trên \texttt{site2/large}); gộp một lượt tăng S6 1,06$\times$ (tổng 1,03$\times$).
+\item Sau V4 $\rightarrow$ V5: Tiền S4 (H2D + S1--S3) chiếm 22,0\% trên \texttt{site2/large}; hai stream và tối ưu sort S2 tăng tiền S4 1,28$\times$ GM (tổng 1,03$\times$, thắng V4 9/9 ca).
 \end{itemize}
 \end{column}
 \begin{column}{0.41\textwidth}
-\textbf{Vì sao tối ưu S6 sau V3?}
+Vì sao tối ưu S6 sau V3?
 \begin{table}
 \centering
 \caption{Phân rã S5 và S6 trên \texttt{site2/large} (ms).}
@@ -72,7 +72,7 @@ Tổng pipeline (ms) & 81,05 & 63,51 \\
 \vspace{-6pt}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.51\textwidth}
-{\scriptsize\textbf{Nsight Systems \& Benchmark (\texttt{site2/large}, ms)}}\\[2pt]
+{\scriptsize Nsight Systems \& Benchmark (\texttt{site2/large}, ms)}\\[2pt]
 {\scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrr}
@@ -86,7 +86,7 @@ V4 & \texttt{render\_canvas} (1 lượt) & 32,54 & 27,49 \\
 {\scriptsize Bỏ \texttt{cudaMemset} (100,1 MB) và \texttt{copy\_a}; NSYS chậm do overhead profiler, benchmark S6 còn 27,49 ms (GM 9 ca: S6 1,06$\times$, tổng 1,03$\times$, thắng 6/9 ca).}
 \end{column}
 \begin{column}{0.46\textwidth}
-{\scriptsize\textbf{Nsight Compute (\texttt{render\_canvas}, \texttt{site2/large})}}
+{\scriptsize Nsight Compute (\texttt{render\_canvas}, \texttt{site2/large})}
 \scriptsize
 \begin{itemize}
 \item Compute (SM) throughput đạt 85,4\% và achieved occupancy 91,0\% (38 thanh ghi/thread), trong khi DRAM throughput chỉ 1,67\% mức đỉnh.
@@ -105,7 +105,7 @@ V4 & \texttt{render\_canvas} (1 lượt) & 32,54 & 27,49 \\
 \vspace{-6pt}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.52\textwidth}
-{\scriptsize\textbf{Đối chứng theo cỡ ảnh (GM 3 địa điểm, Tesla T4)}}\\[2pt]
+{\scriptsize Đối chứng theo cỡ ảnh (GM 3 địa điểm, Tesla T4)}\\[2pt]
 {\scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrr}
@@ -121,7 +121,7 @@ GM 9 ca & -- & -- & 1,03$\times$ & 1,01$\times$ & 1,28$\times$ \\
 {\scriptsize Thắng V4 ở 9/9 ca chuẩn (Dual/Seq thắng 8/9 ca); \texttt{site2/large} đạt 60,0 ms (98,3$\times$ so với V0).}
 \end{column}
 \begin{column}{0.45\textwidth}
-{\scriptsize\textbf{Timeline NSYS và đánh đổi bộ nhớ}}
+{\scriptsize Timeline NSYS và đánh đổi bộ nhớ}
 \scriptsize
 \begin{itemize}
 \item Chồng lấp GPU thực sự trên \texttt{large}: 16,6--24,5\% (2,05--2,89 ms) so với 0,0\% ở V4 và V5 nối tiếp.

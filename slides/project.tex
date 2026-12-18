@@ -171,7 +171,7 @@ V5 & Thực thi bất đồng bộ hai CUDA stream cho H2D + S1--S3. \\
 
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.60\textwidth}
-\textbf{V3: ba thao tác kết xuất}\par\medskip
+V3: ba thao tác kết xuất\par\medskip
 \begin{tikzpicture}[>=Stealth,font=\small,
   pass/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=0.8cm,text width=1.85cm}]
 \node[pass] (clear) at (0,0) {Xóa nền\\memset};
@@ -184,7 +184,7 @@ V5 & Thực thi bất đồng bộ hai CUDA stream cho H2D + S1--S3. \\
 \end{tikzpicture}
 \end{column}
 \begin{column}{0.36\textwidth}
-\textbf{Nguồn hợp lệ theo tọa độ}\par\medskip
+Nguồn hợp lệ theo tọa độ\par\medskip
 \small
 \begin{tabular}{cc@{\quad}l}
 \toprule
@@ -206,13 +206,13 @@ A & B & Pixel đầu ra \\
 
 \begin{frame}{Tối ưu V5: xử lý song song bằng hai CUDA stream}
 \small
-Trong phép đo riêng trên V4 với \texttt{site2/large}, từ lúc bắt đầu chép ảnh lên GPU đến khi sẵn sàng ghép cặp mất \textbf{21,44\%} tổng thời gian. Trong đoạn này, hai ảnh có thể xử lý độc lập.
+Trong phép đo riêng trên V4 với \texttt{site2/large}, từ lúc bắt đầu chép ảnh lên GPU đến khi sẵn sàng ghép cặp mất 21,44\% tổng thời gian. Trong đoạn này, hai ảnh có thể xử lý độc lập.
 \medskip
 \begin{center}
 \begin{tikzpicture}[>=Stealth,font=\small,
   work/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=0.75cm,text width=2.6cm}]
-\node[work] (pa) at (0.85,1) {\textbf{Ảnh A}\\Chép, lọc ảnh\\và tìm ứng viên};
-\node[work] (pb) at (0.85,-0.65) {\textbf{Ảnh B}\\Chép, lọc ảnh\\và tìm ứng viên};
+\node[work] (pa) at (0.85,1) {Ảnh A\\Chép, lọc ảnh\\và tìm ứng viên};
+\node[work] (pb) at (0.85,-0.65) {Ảnh B\\Chép, lọc ảnh\\và tìm ứng viên};
 \node[work,text width=2cm] (sa) at (5,1) {Chọn điểm\\và mô tả A};
 \node[work,text width=2cm] (sb) at (5,-0.65) {Chọn điểm\\và mô tả B};
 \draw[->,thick] (pa) -- node[above,font=\scriptsize] {có số đếm} (sa);
@@ -225,9 +225,9 @@ Trong phép đo riêng trên V4 với \texttt{site2/large}, từ lúc bắt đ�
 \end{tikzpicture}
 \end{center}
 \smallskip
-\textbf{Đối chứng trong V5:} Nhóm giữ nguyên kernel và cấu trúc bộ đệm, rồi so thời gian xử lý hai ảnh lần lượt với thời gian chạy trên hai stream.
+Đối chứng trong V5: Nhóm giữ nguyên kernel và cấu trúc bộ đệm, rồi so thời gian xử lý hai ảnh lần lượt với thời gian chạy trên hai stream.
 \par\medskip
-\textbf{So sánh với V4:} V5 còn dùng bộ nhớ chung trong mỗi block để sắp xếp điểm. Chênh lệch giữa hai phiên bản vì vậy bao gồm cả thay đổi này.
+So sánh với V4: V5 còn dùng bộ nhớ chung trong mỗi block để sắp xếp điểm. Chênh lệch giữa hai phiên bản vì vậy bao gồm cả thay đổi này.
 \end{frame}
 
 \begin{frame}{Hai bài học khi đánh giá một tối ưu GPU}
@@ -248,7 +248,7 @@ Vì vậy, để biết cả pipeline nhanh hơn bao nhiêu, nhóm đo đến kh
 \end{column}
 \end{columns}
 \bigskip
-\textbf{Giới hạn:} Ở cặp ảnh khó, kết quả GPU khớp từng pixel với bản CPU nhưng lan can vẫn bị ghép lệch. Vì vậy, nhóm còn kiểm tra trực tiếp ảnh đầu ra.
+Giới hạn: Ở cặp ảnh khó, kết quả GPU khớp từng pixel với bản CPU nhưng lan can vẫn bị ghép lệch. Vì vậy, nhóm còn kiểm tra trực tiếp ảnh đầu ra.
 \end{frame}
 
 \begin{frame}{Tài liệu tham khảo}
@@ -270,161 +270,5 @@ Vì vậy, để biết cả pipeline nhanh hơn bao nhiêu, nhóm đo đến kh
 {\usebeamercolor[fg]{structure}\LARGE Cảm ơn thầy và các bạn!}
 \par\bigskip
 {\Large Câu hỏi và thảo luận}
-\end{frame}
-
-\begin{frame}{Dự phòng | Chu trình APOD: tối ưu theo điểm nghẽn đo được}
-\centering
-\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
-  apodnode/.style={draw=blue!65!black,fill=blue!6,rounded corners=2pt,
-    minimum width=2.8cm,minimum height=1.05cm,align=center,font=\small}]
-\node[apodnode] (a) at (0,0) {\textbf{Assess}\\Đo stage và trace};
-\node[apodnode] (p) at (3.5,0) {\textbf{Parallelize}\\Khai thác độc lập};
-\node[apodnode] (o) at (7,0) {\textbf{Optimize}\\Thử một thay đổi};
-\node[apodnode] (d) at (10.5,0) {\textbf{Deploy}\\Kiểm chứng, đánh giá};
-\draw[->,thick] (a) -- (p);
-\draw[->,thick] (p) -- (o);
-\draw[->,thick] (o) -- (d);
-\draw[->,thick,blue!65!black] (d.south) -- ++(0,-0.85) -| (a.south);
-\node[fill=white,font=\small,text=blue!65!black] at (5.25,-1.37) {Đo lại sau mỗi thay đổi};
-\end{tikzpicture}
-\par\bigskip
-\small
-\textbf{V1: device-resident}
-$\rightarrow$ \textbf{V2/V3: S5}
-$\rightarrow$ \textbf{V4: S6}
-$\rightarrow$ \textbf{V5: pre-S4}
-\medskip
-
-Chọn cơ hội cải tiến có số đo; dùng Amdahl để đặt kỳ vọng cho toàn pipeline.
-\end{frame}
-
-\begin{frame}{Dự phòng | Tối ưu S5 (V2): song song hóa RANSAC trên GPU}
-\textbf{Căn cứ: S5 chiếm 90--99\% Total V1 trên 9 ca chuẩn.}
-\bigskip
-\begin{center}
-\begin{tikzpicture}[>=Stealth,
-  box/.style={draw=blue!65!black,fill=blue!6,align=center,font=\small,
-    minimum height=0.65cm,text width=2.1cm}]
-\node[box] (input) at (0,0) {Các cặp điểm\\đã matching};
-\node[box] (h1) at (3.5,1) {Giả thuyết $H_1$};
-\node[box] (h2) at (3.5,0) {Giả thuyết $H_2$};
-\node[box] (hn) at (3.5,-1) {$\ldots$ $H_n$};
-\node[box,text width=2.2cm] (reduce) at (7,0) {Chấm điểm\\và chọn mô hình};
-\node[box,text width=2.2cm] (refit) at (10.5,0) {Refit trên inlier\\DLT + SVD};
-\draw[thick] (input.east) -- ++(0.45,0) coordinate (fork);
-\draw[->,thick] (fork) |- (h1.west);
-\draw[->,thick] (fork) -- (h2.west);
-\draw[->,thick] (fork) |- (hn.west);
-\draw[->,thick] (h1.east) -- ++(0.45,0) |- (reduce.west);
-\draw[->,thick] (h2.east) -- (reduce.west);
-\draw[->,thick] (hn.east) -- ++(0.45,0) |- (reduce.west);
-\draw[->,thick] (reduce) -- (refit);
-\node[font=\small,text=blue!65!black] at (3.5,1.7) {Nhiều giả thuyết được đánh giá song song};
-\end{tikzpicture}
-\end{center}
-\small
-\textbf{Giữ phương pháp:} lấy mẫu, chấm điểm, chọn inlier và refit.
-\quad\textbf{Đổi thực thi:} giảm phần tuần tự; reduction và refit trên GPU.
-\medskip
-
-\scriptsize Bảng tổng hợp hiệu năng V0--V5: V2/V1 GM 6,28$\times$; cùng phiên đo trên Tesla T4.
-\end{frame}
-
-\begin{frame}{Dự phòng | Tối ưu S5 (V3): tối ưu vi kiến trúc trên GPU}
-\textbf{Sau song song hóa: giảm chi phí cộng dồn, bộ nhớ và điều phối.}
-\bigskip
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.31\textwidth}
-\centering\textcolor{blue!65!black}{\textbf{Warp-shuffle}}\par\medskip
-\begin{tikzpicture}[>=Stealth,font=\small]
-\foreach \x/\t in {0/0,0.85/1,1.7/\ldots,2.55/31}
-  \node[draw=blue!65!black,fill=blue!6,minimum width=0.65cm,minimum height=0.6cm] at (\x,0) {$\t$};
-\draw[->,thick] (0,-0.6) -- (2.55,-0.6);
-\node[align=center] at (1.27,-1.25) {Cộng dồn loss, inlier\\trong warp};
-\end{tikzpicture}
-\smallskip\par\small Giảm truy cập shared memory và đồng bộ khi reduction.
-\end{column}
-\begin{column}{0.31\textwidth}
-\centering\textcolor{blue!65!black}{\textbf{DLT/SVD trong block}}\par\medskip
-\begin{tikzpicture}[>=Stealth,font=\small]
-\node[draw=blue!65!black,fill=blue!6,minimum width=2.7cm,minimum height=0.55cm] (dlt) at (0,0) {Lập hệ DLT 4 điểm};
-\node[draw=blue!65!black,fill=blue!6,minimum width=2.7cm,minimum height=0.55cm] (svd) at (0,-1) {Jacobi SVD};
-\draw[->,thick] (dlt) -- (svd);
-\end{tikzpicture}
-\medskip\par\small Dùng scratch shared memory cho phép giải nhỏ trong block.
-\end{column}
-\begin{column}{0.31\textwidth}
-\centering\textcolor{blue!65!black}{\textbf{Tổ chức theo batch}}\par\medskip
-\begin{tikzpicture}[font=\small]
-\foreach \y/\t in {0/1,-0.65/2,-1.3/3}
-  \node[draw=blue!65!black,fill=blue!6,minimum width=2.65cm,minimum height=0.5cm] at (0,\y) {Batch \t: nhiều $H$};
-\end{tikzpicture}
-\medskip\par\small Điều chỉnh lượng công việc mỗi lần phát; giảm chi phí launch.
-\end{column}
-\end{columns}
-\bigskip
-\small\textbf{Hệ quả:} đo lại toàn pipeline sau khi giảm S5; lúc này S6 cần được xem xét tiếp.
-\end{frame}
-
-\begin{frame}{Dự phòng | Bài học tối ưu hiệu năng trên GPU}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.31\textwidth}
-\centering\textcolor{blue!65!black}{\textbf{Chọn phần có căn cứ}}\par\bigskip
-\large $S=\dfrac{1}{(1-p)+p/s}$\par\bigskip
-\raggedright\small
-$p$: tỷ trọng phần được tối ưu.\\
-$s$: mức tăng tốc của phần đó.
-\medskip\par
-Đo $p$ trước; đặt kỳ vọng cho Total.
-\end{column}
-\begin{column}{0.31\textwidth}
-\centering\textcolor{blue!65!black}{\textbf{Đo đúng phạm vi}}\par\bigskip
-\large $3\ \text{lượt}\ \rightarrow\ 1\ \text{lượt}$\par\smallskip
-$\not\Rightarrow\ \text{DRAM giảm}$\par\medskip
-\raggedright\small
-Counter đang so chưa gồm memset V3; chưa đại diện toàn S6.
-\medskip\par
-Đối chiếu thêm timing toàn stage.
-\end{column}
-\begin{column}{0.31\textwidth}
-\centering\textcolor{blue!65!black}{\textbf{Đánh giá toàn pipeline}}\par\bigskip
-\large Overlap $\not\Rightarrow$\\Total giảm tương ứng\par\medskip
-\raggedright\small
-Chung tài nguyên GPU. S4--S6 và D2H nằm sau hội tụ.
-\medskip\par
-Cùng source, cùng phiên: Total, chi phí host, VRAM.
-\end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Dự phòng | Kiểm chứng, giới hạn hiện tại và khả năng tái lập}
-\begin{center}
-\begin{tikzpicture}[>=Stealth,font=\small,
-  check/.style={draw=blue!65!black,fill=blue!6,align=center,minimum height=1.35cm,text width=2.5cm}]
-\node[check] (status) at (0,0) {\textbf{1. Trạng thái}\\Success / mã lỗi};
-\node[check] (h) at (3.5,0) {\textbf{2. H}\\Sai số phép chiếu};
-\node[check] (canvas) at (7,0) {\textbf{3. Canvas}\\Kích thước, offset};
-\node[check] (rgb) at (10.5,0) {\textbf{4. RGB}\\Sai khác màu};
-\draw[->,thick] (status) -- (h);
-\draw[->,thick] (h) -- (canvas);
-\draw[->,thick] (canvas) -- (rgb);
-\end{tikzpicture}
-\end{center}
-\small Nếu trả lỗi: đối chiếu mã lỗi; không so H, canvas hoặc RGB không hợp lệ.
-\bigskip
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.47\textwidth}
-\textcolor{blue!65!black}{\textbf{Giới hạn chất lượng}}\par\medskip
-\large Khớp V0 $\neq$ ghép đúng hình học\par\smallskip
-\small Thị sai, hoa văn lặp và chuyển động vẫn có thể làm panorama lệch; giữ cả ca thất bại.
-\end{column}
-\begin{column}{0.47\textwidth}
-\textcolor{blue!65!black}{\textbf{Bằng chứng tái lập}}\par\medskip
-\small Source SHA $+$ manifest ảnh\\
-$+$ cấu hình $+$ CSV/log $+$ notebook
-\medskip\par
-Regression và memcheck chỉ xác nhận các ca đã thử, theo đúng revision.
-\end{column}
-\end{columns}
 \end{frame}
 \end{document}

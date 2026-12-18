@@ -48,13 +48,13 @@ Packager chỉ lấy blob đã commit, không lấy working-tree/untracked, data
 
 - `Group16_P11_T06_Source.zip`
 - `Group16_P11_T06_Source.json` (source_sha/tooling revision và archive_sha256)
-- `Group16_P11_T06_Acceptance.ipynb` mới nhất, có sẵn cả trong ZIP.
+- `experiments/Group16_P11_T06_Acceptance.ipynb` mới nhất, có sẵn cả trong ZIP.
 
 Không upload nhầm gói cũ ở `build/p11-t06-review/`. ZIP mới có notebook đã sửa regex và parser mới. Manifest kiểm inventory, từng checksum, Git SHA và so sánh freeze; giải nén từ chối traversal, symlink, duplicate và payload vượt ngân sách.
 
 ## 4. Chạy Colab T4
 
-1. Mở `Group16_P11_T06_Acceptance.ipynb` mới nhất trên Colab.
+1. Mở `experiments/Group16_P11_T06_Acceptance.ipynb` mới nhất trên Colab.
 2. Chọn **Runtime → Change runtime type → T4 GPU**.
 3. Giữ Settings mặc định:
 

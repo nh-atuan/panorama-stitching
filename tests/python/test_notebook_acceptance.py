@@ -1,4 +1,4 @@
-# Authors: Le Ha Thanh Chuong (23120195)
+# Authors: Le Ha Thanh Chuong (23120195), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
 import argparse
@@ -36,7 +36,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_colab_wrapper_is_output_free_and_syntactically_valid(self):
         import ast
         import nbformat as nbf
-        path = Path(__file__).resolve().parents[2] / "Group16_P11_T06_Acceptance.ipynb"
+        path = Path(__file__).resolve().parents[2] / "experiments" / "Group16_P11_T06_Acceptance.ipynb"
         if not path.is_file():
             self.skipTest("Colab wrapper is not in this snapshot")
         n = nbf.read(path, as_version=4)
@@ -60,13 +60,14 @@ class AcceptanceTests(unittest.TestCase):
                              [c.source for c in authored.cells if c.cell_type == "markdown"])
             changed = [c.get("id") for c, old in zip(n.cells, authored.cells) if c.source != old.source]
             self.assertEqual(changed, ["runtime-setup", "thanh-producer"])
-            self.assertIn("candidates=BASELINE_VERSIONS", n.cells[4].source)
+            by_id = {c.get("id"): c for c in n.cells}
+            self.assertIn("candidates=BASELINE_VERSIONS", by_id["thanh-producer"].source)
             self.assertEqual(n.metadata.group16_acceptance.source_sha, "a" * 40)
             self.assertTrue(n.metadata.group16_acceptance.candidate)
-            self.assertIn("docs/dataset.md", n.metadata.group16_acceptance.local_reference_hashes)
+            self.assertEqual(n.metadata.group16_acceptance.local_reference_hashes, {})
             self.assertEqual(n.metadata.group16_acceptance.tooling_files["v5_report.py"],
                              accept.sha256(root / "scripts/v5_report.py"))
-            self.assertIn("spec_from_file_location", n.cells[2].source)
+            self.assertIn("spec_from_file_location", by_id["runtime-setup"].source)
             self.assertEqual(original.read_bytes(), before)
             path = Path(folder) / "unexecuted.ipynb"
             nbf.write(n, path)
@@ -111,17 +112,20 @@ class AcceptanceTests(unittest.TestCase):
                 run = folder / "run"
                 run.mkdir()
                 n = accept.prepare_notebook(root / "Group16_Final.ipynb", source, pin, run, root / "scripts")
+                by_id = {c.get("id"): c for c in n.cells}
                 scope = {}
                 with patch.dict(os.environ, {"GROUP16_DATASET_DIR": str(folder / "dataset")}), contextlib.redirect_stdout(io.StringIO()):
-                    exec(compile(n.cells[2].source, "runtime-setup", "exec"), scope)
-                    for role in ("method-settings", "v0-evidence", "v1-evidence", "v2-evidence", "v3-evidence",
-                                 "v4-p9-results", "v4-p9-profiling", "v4-p9-verification",
-                                 "v5-code-evidence", "v5-p10-results", "v5-slide-results"):
-                        cell = next(c for c in n.cells if c.get("id") == role)
-                        exec(compile(cell.source, role, "exec"), scope)
+                    exec(compile(by_id["runtime-setup"].source, "runtime-setup", "exec"), scope)
+                    from notebook import final_evidence as fe, final_notebook as fn
+                    scope.update(fn=fn, fe=fe, PROFILING={"nsys": {}, "ncu": {}}, CHART_DIR=Path(folder) / "charts",
+                                 HTML=lambda x: x, SVG=lambda x: x, Image=lambda **k: k, Markdown=lambda x: x,
+                                 display=lambda *a, **k: None)
+                    for role in ("pipeline-diagram", "method-settings",
+                                 "v1-profiling", "v2-profiling", "v3-profiling",
+                                 "v4-profiling", "v5-profiling", "v5-nsys-timeline"):
+                        exec(compile(by_id[role].source, role, "exec"), scope)
                 self.assertEqual(scope["SOURCE_REF"], pin)
                 self.assertEqual(n.metadata.group16_acceptance.source_sha, pin)
-                self.assertEqual(scope["p10_metrics"]["beneficial_blocks"], 3)
                 self.assertEqual(Path(sys.modules["v5_report"].__file__), root / "scripts/v5_report.py")
                 self.assertTrue(all((source / p).is_file() for p in source_tools.NOTEBOOK_ASSETS))
         finally:

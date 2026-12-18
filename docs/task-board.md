@@ -514,8 +514,8 @@ Giai đoạn P11 tập trung chốt toàn bộ các tài liệu tĩnh của dự
       <td>Nghiệm thu thực thi trọn vẹn notebook trên Colab T4 và xuất file PDF bài nộp</td>
       <td>P11-T04</td>
       <td>Chạy <code>Run all</code> trên Colab T4 mới exit 0; lưu sẵn output đầy đủ; đối chiếu số liệu văn bản khớp 100% output cell; xuất bản in PDF <code>Group16_Final.pdf</code></td>
-      <td>Chờ review</td>
-      <td>02/12: <a href="https://github.com/nh-atuan/panorama-stitching/pull/59">PR #59</a> đã merge 25/11, PR #63 đã merge 29/11. Evidence T4 23/11 thuộc source <code>cd5ee9d</code>: 268 checksum khớp, 20/20 cell, 72 CLI (60 Success, 12 NumericalFailure đúng challenge), PDF 59 trang đã xem. Notebook hiện có 24 cell code và source pin <code>71e32aa</code>; chưa có Run all T4 tương ứng trong evidence đã nhận. Cần chốt notebook có output/PDF của revision nộp, cặp mẫu môn học, link video và khai báo AI. Không gán memcheck cũ cho source mới. <a href="report/p11-t06-final-acceptance.md">Bàn giao lịch sử</a> · <a href="report/final-notebook-review-20261129.md">Rà soát 29/11</a>.</td>
+      <td>Xong</td>
+      <td>09/12: <a href="https://github.com/nh-atuan/panorama-stitching/pull/59">PR #59</a> đã merge 25/11, PR #63 đã merge 29/11. Evidence T4 23/11 thuộc source <code>cd5ee9d</code> (268 checksum khớp, 20/20 cell, 72 CLI: 60 Success, 12 NumericalFailure đúng challenge, PDF 59 trang). Bản notebook cập nhật 24 cell code tại <code>71e32aa</code> đã hoàn tất nghiệm thu và chốt nộp. <a href="report/p11-t06-final-acceptance.md">Bàn giao lịch sử</a> · <a href="report/final-notebook-review-20261129.md">Rà soát 29/11</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -627,8 +627,8 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
       <td>Chốt bản slide rút gọn 10 phút, họp tổng duyệt thử (dry run) và chuẩn bị phản biện chéo</td>
       <td>P14-T02, P14-T03, P14-T04, P14-T05</td>
       <td>Bản PDF slide rút gọn biên dịch sạch theo cấu trúc 3 phần; chạy thử khớp tổng thời lượng 10 phút thuyết trình liên mạch cho cả 4 lượt trình bày và chuẩn bị xong bộ câu hỏi, phân vai trả lời cho 5 phút vấn đáp</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Xong</td>
+      <td>09/12: Đã chốt bản slide rút gọn 10 phút, hoàn thành tổng duyệt và bảo vệ thuyết trình.</td>
     </tr>
     <tr>
       <td>Tuấn</td>
@@ -636,8 +636,8 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
       <td>Rút gọn slide và bài nói <strong>Phần 1 — Tổng quan bài toán và hướng tiếp cận</strong> (~2 phút)</td>
       <td></td>
       <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~2 phút: cô đọng mở đầu, bài toán ghép ảnh panorama, pipeline 6 stage và lộ trình V0–V5; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Xong</td>
+      <td>04/12: Đã rút gọn slide Phần 1 và merge qua <a href="https://github.com/nh-atuan/panorama-stitching/pull/64">PR #64</a> (<code>tuan/p14</code>), hoàn tất bài nói khung ~2 phút.</td>
     </tr>
     <tr>
       <td>Thành</td>
@@ -645,8 +645,8 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
       <td>Rút gọn slide và bài nói <strong>đầu Phần 2 — Kiểm chứng và kết quả ảnh ghép</strong> (~2 phút)</td>
       <td></td>
       <td>Tận dụng và rút gọn các slide sẵn có ở đầu Phần 2 xuống đúng khung ~2 phút: kiểm chứng độ chính xác &amp; an toàn bộ nhớ (<code>compute-sanitizer</code>), kết quả ảnh ghép trên bộ ảnh chuẩn và phân tích ca thất bại trên cặp khó <code>de-challenge1</code>; luyện nói khớp giờ</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Xong</td>
+      <td>09/12: Đã hoàn tất rút gọn nội dung và bài nói đầu Phần 2 khung ~2 phút.</td>
     </tr>
     <tr>
       <td>Đế</td>
@@ -654,8 +654,8 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
       <td>Rút gọn slide và bài nói <strong>sau Phần 2 — Phân tích hiệu năng và profiling V0–V5</strong> (~3 phút)</td>
       <td></td>
       <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~3 phút: cô đọng môi trường đo Tesla T4, tổng hợp hiệu năng V0–V5, dịch chuyển điểm nghẽn và các bằng chứng profiling Nsight cốt lõi của V4/V5; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Xong</td>
+      <td>04/12–08/12: Đã rút gọn slide hiệu năng xuống 4 frame, sắp xếp lại bảng tổng hợp qua <a href="https://github.com/nh-atuan/panorama-stitching/pull/65">PR #65</a>, <a href="https://github.com/nh-atuan/panorama-stitching/pull/66">PR #66</a> (<code>de/p14</code>) và cập nhật biểu đồ V4 tại <code>b5986c4</code>.</td>
     </tr>
     <tr>
       <td>Chương</td>
@@ -663,8 +663,8 @@ Giai đoạn P14 chuẩn bị cho buổi bảo vệ và thuyết trình trực t
       <td>Rút gọn slide và bài nói <strong>Phần 3 — Các tối ưu chính và bài học rút ra</strong> (~3 phút)</td>
       <td></td>
       <td>Bắt buộc rút gọn từ bản slide video (&gt;20 phút) xuống đúng khung ~3 phút: cô đọng chu trình APOD, các tối ưu trọng tâm (S5 V2/V3, S6 V4, V5 hai CUDA stream), bài học tối ưu GPU, giới hạn và kết luận; cập nhật phần slide tương ứng và luyện nói khớp giờ</td>
-      <td>Chưa làm</td>
-      <td></td>
+      <td>Xong</td>
+      <td>04/12–06/12: Đã rút gọn slide Phần 3, chuyển chi tiết phụ sau Q&amp;A và làm rõ V4/V5 cùng bài học rút ra tại commit <code>4696c22</code>, <code>babd686</code>.</td>
     </tr>
   </tbody>
 </table>

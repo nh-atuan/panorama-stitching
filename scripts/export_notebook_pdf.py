@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Authors: Le Ha Thanh Chuong (23120195)
+# Authors: Le Ha Thanh Chuong (23120195), Nguyen Ho Anh Tuan (23120185)
 # External source: none
 
 """Export saved executed outputs via nbconvert HTML + Chromium; retain fallback logs and QA."""
@@ -197,7 +197,11 @@ def export(notebook_path, directory, smoke=False, browser_path=None):
         rendered_notebook, diagrams = prepare_mermaid(notebook)
         write_json(directory / "mermaid_sources.json", diagrams)
         from nbconvert import HTMLExporter
-        exporter = HTMLExporter(embed_images=True)
+        from traitlets.config import Config
+        cfg = Config()
+        cfg.TagRemovePreprocessor.remove_input_tags = {"hide_input"}
+        cfg.TagRemovePreprocessor.enabled = True
+        exporter = HTMLExporter(config=cfg, embed_images=True)
         exporter.mathjax_url = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js"
         html, _ = exporter.from_notebook_node(rendered_notebook, resources={"metadata": {"path": str(Path(notebook_path).parent)}})
         html = configure_mathjax(html)

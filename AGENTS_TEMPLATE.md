@@ -138,10 +138,10 @@ Nếu các nguồn mâu thuẫn nhau, agent phải dừng phần việc bị ả
 
 1. **Ngôn ngữ:** Trình bày bằng tiếng Việt tự nhiên, giữ nguyên thuật ngữ chuyên ngành tiếng Anh (keypoint, descriptor, homography, kernel, thread, warp, block, speedup, baseline, case study...) và tên cấu hình, lệnh kỹ thuật (`site2/large`, `NumericalFailure`...). Họ tên thành viên trên trang bìa viết đầy đủ có dấu.
 2. **Biên dịch bằng `pdflatex`:** Dùng `pdflatex` với `\usepackage[utf8]{inputenc}`, `\usepackage[T5]{fontenc}` và `\usepackage[vietnamese]{babel}`; đặt tên ngắn cho `\institute[...]` (hoặc `\author[...]`, `\title[...]`) để tránh tràn footer (`Overfull \hbox`).
-3. **Cấu trúc nội dung:** Không ghi tên thành viên phụ trách vào tiêu đề mục hoặc nội dung slide (chỉ ghi danh sách thành viên ở trang bìa). Không đưa phần demo chạy lệnh terminal vào deck; giữ lại phần kiểm chứng, ảnh kết quả và phân tích ca thất bại trong mục tương ứng. Luôn có slide `Tài liệu tham khảo` ở cuối deck.
+3. **Cấu trúc nội dung:** Không ghi tên thành viên vào tiêu đề/nội dung slide (chỉ ghi ở trang bìa), không đưa demo terminal và không để slide dự phòng ở bản nộp cuối; giữ phần kiểm chứng, ảnh kết quả, phân tích ca thất bại và slide `Tài liệu tham khảo` ở cuối.
 4. **Slide chuyển mục:** Trước khi vào mỗi phần (`\section`), tự động hiển thị lại slide mục lục bằng `\AtBeginSection[]` kèm `\tableofcontents[currentsection,hideallsubsections]`, chỉ làm rõ phần sắp trình bày và làm mờ các phần còn lại.
 5. **Định dạng văn bản và bố cục:**
-    - không dùng in đậm (`\textbf{...}`) ở đầu gạch đầu dòng, giữa dòng văn bản hoặc trong bảng nội dung;
+    - không dùng in đậm (`\textbf{...}`, `\bfseries`) ở bất kỳ đâu trong slide và các file `\input{...}`;
     - không dùng các hộp box (`block`, `alertblock`, `exampleblock`);
     - không dùng dấu chấm tròn bullet mặc định; thay bằng dấu gạch đầu dòng `-` (`\setbeamertemplate{itemize item}{-}`, `itemize subitem`, `itemize subsubitem`).
 6. **Caption cho bảng và hình:** Mọi bảng và hình (kể cả sơ đồ TikZ và biểu đồ) đều phải có caption đánh số tự động (`Bảng`, `Hình`). Caption của bảng đặt bên trên bảng; caption của hình đặt bên dưới hình.

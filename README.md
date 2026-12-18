@@ -78,9 +78,10 @@ python3 scripts/fetch_and_prepare_dataset.py --out dataset
 
 ### 5.2. Chạy báo cáo trên Google Colab
 
-1. Mở `Group16_Final.ipynb` trên Google Colab.
-2. Chọn `Runtime -> Change runtime type -> T4 GPU`.
-3. Chạy `Runtime -> Run all` để tự động tải dữ liệu, biên dịch `build/stitch`, chạy kiểm chứng, benchmark `V0`–`V5` và hiển thị toàn bộ bảng, biểu đồ và ảnh kết quả.
+Mở `Group16_Final.ipynb` trên Google Colab và chọn `Runtime -> Change runtime type -> T4 GPU`. Notebook hỗ trợ hai cách chạy với `Runtime -> Run all`:
+
+- Cách 1 (tự động, không cần tải mã nguồn thủ công): chạy thẳng `Runtime -> Run all`. Khi thư mục làm việc của Colab (`/content`) chưa có `scripts/build.py`, cell khởi tạo sẽ tự động kéo đúng revision đã ghim từ kho Git công khai của Nhóm (`https://github.com/nh-atuan/panorama-stitching.git`), tải bộ dữ liệu từ Google Drive, biên dịch `build/stitch`, chạy kiểm chứng, benchmark `V0`–`V5` và hiển thị toàn bộ bảng, biểu đồ, ảnh kết quả.
+- Cách 2 (thủ công, dùng trực tiếp mã nguồn từ gói bài nộp): tải hai thư mục `src/` và `scripts/` lên thư mục gốc làm việc của Colab (`/content/src/` và `/content/scripts/`), sau đó chạy `Runtime -> Run all`. Cell khởi tạo sẽ nhận diện sẵn `scripts/build.py` và chạy bằng chính mã nguồn cục bộ vừa tải lên (không kéo lại từ GitHub).
 
 ### 5.3. Biên dịch chương trình `stitch`
 

@@ -416,6 +416,8 @@ std::string gpu_csv_header(int version) {
 }
 
 constexpr int kGpuWarmupRuns = 4;
+constexpr double kGpuMinWarmupMs = 300.0;
+constexpr int kGpuMaxWarmupRuns = 32;
 
 // One H2D -> S1..S6 -> D2H run on `stream`. The first warm-up (measure = false) sizes the pinned
 // output from the canvas; subsequent warm-ups and timed runs fail when S6 gives another canvas.
@@ -564,9 +566,18 @@ int run_gpu(const CliOptions& options, OutputFormat format, const Image& left,
     GpuEvents events;
     KernelTiming kernels;
     DeviceCounts after_s2;
-    for (int warmup = 0; warmup < kGpuWarmupRuns; ++warmup) {
+    const auto warmup_start = std::chrono::steady_clock::now();
+    int warmup_runs = 0;
+    while (warmup_runs < kGpuWarmupRuns ||
+           (warmup_runs < kGpuMaxWarmupRuns &&
+            std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - warmup_start).count() < kGpuMinWarmupMs)) {
         run_gpu_once(version, owner.view, config, input_a.get(), input_b.get(), output, stream.get(),
-                     events, kernels, false, (warmup == 0 && options.debug) ? &after_s2 : nullptr);
+                     events, kernels, false, (warmup_runs == 0 && options.debug) ? &after_s2 : nullptr);
+        ++warmup_runs;
+    }
+    if (options.debug) {
+        std::cerr << "[debug] Completed " << warmup_runs << " warm-up runs (not timed).\n";
     }
     kernels.prepare();
     TimingSummary summary;
@@ -640,29 +651,44 @@ int run_gpu_v5(const CliOptions& options, OutputFormat format, const Image& left
     TimingSummary summary;
     std::cout.imbue(std::locale::classic());
     std::cout << std::fixed << std::setprecision(9);
-    for (int index = 0; index < kGpuWarmupRuns + options.runs; ++index) {
-        const bool measured = index >= kGpuWarmupRuns;
-        const int run_index = index - kGpuWarmupRuns + 1;
-        const auto start = std::chrono::steady_clock::now();
+    const auto warmup_start = std::chrono::steady_clock::now();
+    int warmup_runs = 0;
+    while (warmup_runs < kGpuWarmupRuns ||
+           (warmup_runs < kGpuMaxWarmupRuns &&
+            std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - warmup_start).count() < kGpuMinWarmupMs)) {
         V1StageFailure failure;
-        const ErrorCode code = v5_run_stages(input_a, input_b, config, owner, mode, kernels, measured, failure);
+        const ErrorCode code = v5_run_stages(input_a, input_b, config, owner, mode, kernels, false, failure);
         check_stage(code, failure.stage);
-        if (!measured && !output.pixels) reserve_host_panorama(owner.view.canvas, output);
+        if (!output.pixels) reserve_host_panorama(owner.view.canvas, output);
         else if (!same_canvas(owner.view.canvas, output.geometry))
             fail("V5 canvas changed between runs.", ErrorCode::InvalidCanvas);
         TimingStats timing;
         V5TimingDetail detail;
         const Image& image = owner.view.canvas.image;
         const ErrorCode copied = v5_download(owner, output.pixels->get(),
-            image.stride * image.height, measured, timing, detail);
+            image.stride * image.height, false, timing, detail);
         if (copied != ErrorCode::Success) fail("V5 panorama D2H failed.", copied);
-        if (!measured) {
-            if (index + 1 == kGpuWarmupRuns) {
-                kernels.prepare();
-                std::cout << gpu_csv_header(5);
-            }
-            continue;
-        }
+        ++warmup_runs;
+    }
+    if (options.debug) {
+        std::cerr << "[debug] Completed " << warmup_runs << " warm-up runs (not timed).\n";
+    }
+    kernels.prepare();
+    std::cout << gpu_csv_header(5);
+    for (int run_index = 1; run_index <= options.runs; ++run_index) {
+        const auto start = std::chrono::steady_clock::now();
+        V1StageFailure failure;
+        const ErrorCode code = v5_run_stages(input_a, input_b, config, owner, mode, kernels, true, failure);
+        check_stage(code, failure.stage);
+        if (!same_canvas(owner.view.canvas, output.geometry))
+            fail("V5 canvas changed between runs.", ErrorCode::InvalidCanvas);
+        TimingStats timing;
+        V5TimingDetail detail;
+        const Image& image = owner.view.canvas.image;
+        const ErrorCode copied = v5_download(owner, output.pixels->get(),
+            image.stride * image.height, true, timing, detail);
+        if (copied != ErrorCode::Success) fail("V5 panorama D2H failed.", copied);
         timing.end_to_end_ms = std::chrono::duration<double, std::milli>(
             owner.download_completed - start).count();
         timing.total_kernel_ms = kernels.milliseconds();

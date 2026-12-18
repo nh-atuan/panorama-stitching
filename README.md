@@ -1,23 +1,21 @@
 <!-- Authors: Nguyen Ho Anh Tuan (23120185). External source: none. -->
 
-# CSC14120 - Panorama Stitching (Nhóm 16)
+# CSC14120 - Ghép ảnh Panorama song song trên GPU (Nhóm 16)
 
-Đồ án cuối kỳ môn **Lập trình song song (CSC14120)** — Khoa Công nghệ Thông tin, Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.
+Đồ án cuối kỳ môn Lập trình song song (CSC14120), Khoa Công nghệ Thông tin, Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.
 
-Chương trình `stitch` ghép hai ảnh chồng lấn thành một ảnh panorama bằng cùng một pipeline 6 stage và cùng bộ tham số thuật toán trên nhiều phiên bản: bản tuần tự CPU (`V0`), bản CUDA cơ bản (`V1`) và bốn phiên bản tối ưu hóa theo chu trình APOD (`V2`–`V5`). Toàn bộ biên dịch, kiểm chứng đúng đắn, kiểm tra rò rỉ bộ nhớ và đo thời gian chính thức được thực hiện trên **Google Colab GPU Tesla T4 (`sm_75`)**.
+Chương trình `stitch` ghép hai ảnh chồng lấn (ảnh A và ảnh B) thành một ảnh panorama trong hệ tọa độ ảnh A. Cả sáu phiên bản từ `V0` (tuần tự CPU) đến `V1`–`V5` (CUDA trên GPU) chia sẻ cùng một pipeline 6 stage, cùng bộ tham số thuật toán và cùng file thực thi duy nhất thông qua cờ `--version`. Toàn bộ quá trình biên dịch, kiểm chứng đúng đắn, kiểm tra bộ nhớ và đo hiệu năng chính thức được thực hiện trên Google Colab GPU NVIDIA Tesla T4 (`sm_75`).
 
 ## 1. Thành viên Nhóm 16
 
 | Thành viên | MSSV | Stage phụ trách |
 |---|---|---|
 | Nguyễn Hồ Anh Tuấn | 23120185 | S1 Preprocessing |
-| Trần Hữu Kim Thành | 23120166 | S2 Keypoint Detection, S3 Description |
+| Trần Hữu Kim Thành | 23120166 | S2 Keypoint Detection, S3 Feature Description |
 | Lê Thượng Đế | 23120232 | S4 Feature Matching, S5 Homography Estimation |
 | Lê Hà Thanh Chương | 23120195 | S6 Warping and Blending |
 
-## 2. Kiến trúc Pipeline
-
-Toàn bộ phiên bản `V0`–`V5` giữ nguyên 6 stage và bộ tham số cấu hình chuẩn (`src/common/v0_config.cpp`). Từ `V1` trở đi, dữ liệu trung gian được giữ hoàn toàn trên bộ nhớ GPU (`Device-resident`): chỉ truyền hai ảnh đầu vào từ Host sang Device (`H2D`) ở đầu pipeline và sao chép ảnh panorama kết quả từ Device về Host (`D2H`) sau `S6`.
+## 2. Tổng quan pipeline và các phiên bản (V0–V5)
 
 ```mermaid
 flowchart LR
@@ -26,123 +24,143 @@ flowchart LR
     S1 --> S2["S2 Keypoint Detection<br/>FAST-9 + 3x3 NMS + Top-K"]
     S2 --> S3["S3 Feature Description<br/>256-bit BRIEF"]
     S3 --> S4["S4 Feature Matching<br/>Brute-force Hamming + Lowe Ratio"]
-    S4 --> S5["S5 Homography Estimation<br/>MSAC RANSAC + 4-pt DLT + SVD Refit"]
-    S5 --> S6["S6 Warping & Blending<br/>Backward Bilinear + Feather Blending"]
+    S4 --> S5["S5 Homography Estimation<br/>MSAC RANSAC + 4-pt DLT + Jacobi SVD"]
+    S5 --> S6["S6 Warping & Blending<br/>Backward Bilinear + 50/50 Blend"]
     S6 --> D2H["D2H Transfer"]
     D2H --> OUT["Ảnh Panorama"]
 ```
 
-## 3. So sánh các phiên bản (V0 – V5)
+Từ `V1` trở đi, toàn bộ bộ đệm trung gian được giữ trên bộ nhớ GPU (`device-resident`): chỉ truyền hai ảnh đầu vào (`H2D`) ở đầu pipeline và sao chép ảnh kết quả về Host (`D2H`) sau `S6`.
 
-Tất cả các phiên bản chạy từ cùng một file thực thi `build/stitch` thông qua cờ `--version <0..5>` và cho kết quả nhất quán với `V0` (sai lệch homography trên 6 cặp synthetic đạt RMSE ≤ 0,5 px, Max ≤ 1,0 px; Max RGB error = 0 trên 10/10 cấu hình ảnh thật ghép thành công; 2 cấu hình `challenge/medium` và `challenge/large` trả mã lỗi `NumericalFailure` đồng nhất).
+| Phiên bản | Thay đổi cài đặt chính |
+|---|---|
+| `V0` | Cài đặt C/C++ tuần tự thuần (đóng băng làm chuẩn kiểm chứng và tính speedup). |
+| `V1` | CUDA cơ bản cho cả 6 stage với bộ đệm trung gian `device-resident`. |
+| `V2` | Song song hóa `S5`: chấm điểm RANSAC song song, rút gọn inlier và refit trên GPU. |
+| `V3` | Tối ưu vi kiến trúc `S5`: MSAC dùng warp-shuffle, giải DLT/SVD trên shared memory và chia batch. |
+| `V4` | Tối ưu `S6`: gộp xóa nền, chép ảnh A và lấy mẫu/hòa trộn ảnh B thành một lượt kết xuất canvas. |
+| `V5` | Tối ưu cuối cùng nhanh nhất cùng phiên trên Tesla T4: chạy bất đồng bộ hai CUDA stream cho nhánh `H2D` + `S1`–`S3` của hai ảnh A và B. |
 
-| Phiên bản | Thay đổi chính (APOD) | Thời gian toàn pipeline trên 9 ca chuẩn (T4) | Speedup vs V0 (CPU) | Speedup vs phiên bản trước | Vai trò |
-|---|---|---|---:|---:|---|
-| **V0** | C/C++ tuần tự thuần (đóng băng làm chuẩn tham chiếu) | 756 – 6.538 ms | 1,00× | — | Baseline CPU |
-| **V1** | Basic CUDA, kiến trúc `Device-resident` cho cả 6 stage | 365 – 934 ms | 1,20× – 11,89× | 1,20× – 11,89× | Baseline GPU |
-| **V2** | Song song hóa S5: Parallel RANSAC, Inlier Reduction & Refit | 21,51 – 258,52 ms | 8,21× – 70,20× | 1,59× – 43,18× | Keep |
-| **V3** | Tối ưu vi kiến trúc S5: warp-shuffle MSAC, shared-memory DLT/SVD, batch scheduling | 21,27 – 108,17 ms | 16,93× – 89,98× (GM 43,10×) | 0,99× – 2,53× (GM 1,85×) | Keep |
-| **V4** | Tối ưu S6: Single-pass Canvas Fusion (gộp clear, copy A, gather/blend B) | 21,14 – 107,16 ms | 16,98× – 92,38× (GM 43,02×) | 0,997× – 1,013× (GM 1,009×; S6 1,036×) | **Production Baseline** |
-| **V5** | Thử nghiệm 2 CUDA Stream chạy bất đồng bộ H2D + S1–S3 cho 2 ảnh A và B | 20,69 – 102,93 ms | 21,29× – 109,07× | 1,010× – 1,605× (GM 1,027×; pre-S4 1,207×) | **Case Study** |
+Số liệu đo thời gian, speedup và kết quả profiling Nsight chi tiết nằm trực tiếp trong các cell đầu ra của notebook báo cáo `Group16_Final.ipynb`.
 
-Ghi chú: Nhóm chọn **V4** làm phiên bản sản phẩm chính thức do V5 chưa vượt ngưỡng cải thiện 5% toàn pipeline theo tiêu chí APOD (tỷ trọng S5/S6 vẫn chiếm ưu thế và 40 SM của Tesla T4 nhanh chóng bão hòa ở S2/S3). Mã nguồn và báo cáo thực nghiệm V5 vẫn được giữ đầy đủ như một nghiên cứu chuyên sâu về giới hạn đa stream trên T4. Chi tiết xem tại [docs/apod-log.md](docs/apod-log.md).
+## 3. Cấu trúc kho mã nguồn
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `README.md` | Hướng dẫn cài đặt, biên dịch, chạy chương trình và danh sách tài nguyên nộp bài. |
+| `Group16_Final.ipynb` | Notebook báo cáo cuối kỳ đầy đủ 10 mục theo yêu cầu đề bài, chạy trực tiếp bằng `Runtime -> Run all` trên Google Colab Tesla T4. |
+| `src/` | Toàn bộ mã nguồn C/C++/CUDA của chương trình `stitch` (`main.cu`, `versions.h`, `common/`, `v0/` đến `v5/`). |
+| `scripts/` | Script hỗ trợ biên dịch (`build.py`), tải và chuẩn hóa dữ liệu (`fetch_and_prepare_dataset.py`), chạy benchmark đa phiên bản (`run_benchmark.py`), vẽ biểu đồ (`plot_benchmark.py`) và hàm phụ trợ cho notebook (`notebook/`). |
+| `tests/` | Bộ kiểm thử tự động cho `V0`, các stage/pipeline GPU `V1`–`V5` và script Python (`run_tests.py`). |
+| `slides/` | Mã nguồn slide thuyết trình LaTeX Beamer (`project.tex`, `performance.tex`) và hình ảnh minh họa. |
 
 ## 4. Yêu cầu phần cứng và môi trường
 
-- **Môi trường kiểm chứng chính thức:** Google Colab với GPU **NVIDIA Tesla T4** (16 GB GDDR6, Compute Capability `7.5`, kiến trúc `sm_75`).
-- **Trình biên dịch:** `nvcc` (CUDA Toolkit 12.x / 13.x; đã kiểm chứng trên `nvcc 13.0.88`, driver `580.82.07`) cho bản đầy đủ V0–V5; `g++` (C++11 trở lên) nếu chỉ biên dịch và chạy kiểm thử V0 trên CPU cục bộ.
-- **Thư viện:** Chỉ dùng thư viện chuẩn C/C++, `stb_image` / `stb_image_write` (đi kèm trong `src/common/`), CUDA Runtime API, phần cứng intrinsics và NVTX v3. Không sử dụng `Thrust`, `CUB`, `cuBLAS`, `cuSOLVER` hay `NPP`.
-- **Python (cho script build, test, benchmark và vẽ biểu đồ):** Python 3.10+ cùng `matplotlib`, `numpy`, `Pillow` (đã cài sẵn trên Colab).
-- **Công cụ kiểm chứng & profiling (trên Colab T4):** `compute-sanitizer`, `nsys` (Nsight Systems), `ncu` (Nsight Compute).
+- Phần cứng đích: GPU NVIDIA Tesla T4 (16 GB GDDR6, Compute Capability 7.5, kiến trúc `sm_75`) trên Google Colab. Chương trình cũng chạy được trên các GPU NVIDIA hỗ trợ `sm_75` trở lên khi điều chỉnh cờ `-arch`.
+- Trình biên dịch: `nvcc` (CUDA Toolkit 12.x hoặc 13.x) cho bản đầy đủ `V0`–`V5`; `g++` (hỗ trợ C++11) nếu chỉ biên dịch và kiểm thử `V0` trên CPU.
+- Thư viện C/C++/CUDA: chỉ sử dụng thư viện chuẩn C/C++, `stb_image.h` và `stb_image_write.h` (đi kèm trong `src/common/`), CUDA Runtime API, intrinsics phần cứng và NVTX v3 (liên kết `-ldl` trên Linux). Không sử dụng `Thrust`, `CUB`, `cuBLAS`, `cuSOLVER` hay `NPP`.
+- Python (tùy chọn cho các script hỗ trợ và notebook): Python 3.10+ cùng `numpy`, `matplotlib`, `Pillow` (đã có sẵn trên Google Colab).
+- Công cụ kiểm tra và profiling trên Colab T4: `compute-sanitizer`, `nsys` (Nsight Systems) và `ncu` (Nsight Compute).
 
 ## 5. Hướng dẫn cài đặt, biên dịch và chạy
 
-### 5.1 Tải bộ dữ liệu chính thức
+### 5.1. Chuẩn bị bộ dữ liệu
 
-Bộ dataset gồm 4 cặp ảnh (24 file ảnh ở 3 độ phân giải `small` 1280×720, `medium` 1920×1080, `large` 3840×2160) kèm `manifest.csv` được lưu trên Google Drive chung. Tải và kiểm tra SHA-256 tự động bằng lệnh:
+Bộ dữ liệu cuối kỳ gồm 3 địa điểm chuẩn (`site1`, `site2`, `site3`) và 1 cặp khó (`challenge`), mỗi cặp gồm 3 độ phân giải `small` (1280x720), `medium` (1920x1080) và `large` (3840x2160) cùng `manifest.csv`.
+
+Có hai cách chuẩn bị thư mục `dataset/`:
+- Tải trực tiếp thư mục `dataset_final` từ Google Drive (link ở Mục 7) và đặt thành thư mục `dataset/` ở gốc dự án.
+- Hoặc tải ảnh gốc và tự động cắt 16:9, đổi kích thước kèm kiểm tra SHA-256 bằng script:
 
 ```bash
 python3 scripts/fetch_and_prepare_dataset.py --out dataset
 ```
 
-### 5.2 Biên dịch
+### 5.2. Chạy báo cáo trên Google Colab
 
-Chạy từ thư mục gốc của repo bằng `scripts/build.py`:
+1. Mở `Group16_Final.ipynb` trên Google Colab.
+2. Chọn `Runtime -> Change runtime type -> T4 GPU`.
+3. Chạy `Runtime -> Run all` để tự động tải dữ liệu, biên dịch `build/stitch`, chạy kiểm chứng, benchmark `V0`–`V5` và hiển thị toàn bộ bảng, biểu đồ và ảnh kết quả.
+
+### 5.3. Biên dịch chương trình `stitch`
+
+Chạy từ thư mục gốc bằng `scripts/build.py`:
 
 ```bash
-# Biên dịch chính thức bản đầy đủ V0–V5 bằng nvcc trên Colab Tesla T4
+# Biên dịch đầy đủ V0-V5 trên Google Colab Tesla T4
 python3 scripts/build.py --compiler nvcc --require-t4
 
-# Xem câu lệnh biên dịch đầy đủ (mặc định: -arch=sm_75 -std=c++11 -O2 --fmad=false)
+# In ra lệnh nvcc đầy đủ (không cần script để biên dịch thủ công)
 python3 scripts/build.py --print-command
 ```
 
-File thực thi sau khi build nằm tại `build/stitch`.
+Nếu biên dịch trực tiếp bằng `nvcc` trên Linux/Colab không qua `scripts/build.py`:
 
-### 5.3 Chạy ghép ảnh mẫu (CLI)
+```bash
+mkdir -p build
+nvcc -arch=sm_75 -std=c++11 -O2 --fmad=false \
+  -Xcompiler=-ffp-contract=off,-fno-tree-vectorize,-fno-tree-slp-vectorize \
+  -DPANORAMA_V5_IMAGE_API_AVAILABLE -Isrc \
+  src/main.cu src/common/*.cpp src/v0/*.cpp \
+  src/v1/common/*.cu src/v1/s*/*.cu src/v1/*.cu \
+  src/v2/s5/*.cu src/v2/*.cu src/v3/s5/*.cu src/v3/*.cu \
+  src/v4/s6/*.cu src/v4/*.cu src/v5/*.cu \
+  -ldl -o build/stitch
+```
+
+File thực thi sau khi biên dịch nằm tại `build/stitch`.
+
+### 5.4. Chạy ghép ảnh từ dòng lệnh (CLI)
 
 Cú pháp chung:
 
 ```bash
-./build/stitch <left_image> <right_image> <output_panorama.png> --version <0..5> --runs 5 [--csv <timing.csv>] [--debug]
+./build/stitch <left_image> <right_image> <output_image> --version <0|1|2|3|4|5> [--runs N] [--debug] [--v5-schedule sequential|dual] [--v5-detail-csv path]
 ```
 
-Ví dụ chạy ghép cặp `site1/large` với V0 (CPU), V4 (Production GPU) và V5 (Dual-stream Case Study):
+Mặc định `--runs` là `5`. Chương trình luôn chạy 1 lượt warm-up không tính giờ trước khi đo `N` lượt chính thức, và không tính thời gian đọc/ghi ảnh đĩa vào thời gian pipeline. Bảng thời gian CSV được in ra `stdout`; thông tin chẩn đoán (khi bật `--debug`) được in ra `stderr`.
+
+Ví dụ chạy ghép cặp `site1/large` với `V0`, `V4` và `V5`:
 
 ```bash
-# V0 — CPU Sequential
-./build/stitch dataset/site1/large_left.jpg dataset/site1/large_right.jpg build/pano_v0.png --version 0 --runs 5 --csv build/v0_site1_large.csv
+# V0 - Tuần tự CPU
+./build/stitch dataset/site1/large_left.jpg dataset/site1/large_right.jpg build/pano_v0.png --version 0 --runs 5 --debug > build/v0_site1_large.csv
 
-# V4 — Production Baseline GPU (Single-pass Canvas Fusion)
-./build/stitch dataset/site1/large_left.jpg dataset/site1/large_right.jpg build/pano_v4.png --version 4 --runs 5 --csv build/v4_site1_large.csv
+# V4 - Gộp kết xuất S6 trên GPU
+./build/stitch dataset/site1/large_left.jpg dataset/site1/large_right.jpg build/pano_v4.png --version 4 --runs 5 --debug > build/v4_site1_large.csv
 
-# V5 — Dual-stream Case Study (hỗ trợ --v5-schedule dual|sequential và --v5-detail-csv)
-./build/stitch dataset/site1/large_left.jpg dataset/site1/large_right.jpg build/pano_v5.png --version 5 --v5-schedule dual --runs 5 --csv build/v5_site1_large.csv
+# V5 - Hai CUDA stream cho nhánh H2D + S1-S3
+./build/stitch dataset/site1/large_left.jpg dataset/site1/large_right.jpg build/pano_v5.png --version 5 --v5-schedule dual --runs 5 --debug --v5-detail-csv build/v5_detail.csv > build/v5_site1_large.csv
 ```
 
-**Kết quả mong đợi:**
-- Chương trình in thông tin GPU, chạy 1 lượt warm-up không bấm giờ, sau đó đo 5 lượt chính thức và xuất ảnh panorama PNG (ví dụ `site1/large` có kích thước canvas `7399×3028`).
-- File CSV đầu ra của bản GPU gồm 11 cột chuẩn (`Run_Index,S1_ms,S2_ms,S3_ms,S4_ms,S5_ms,S6_ms,Total_Kernel_ms,H2D_ms,D2H_ms,Total_ms`) kèm 2 dòng tổng hợp `Average` và `Minimum`.
-- Trên `challenge/medium` và `challenge/large`, cả V0 và V1–V5 thoát với mã lỗi `NumericalFailure` (ca thất bại dự kiến do hoa văn lặp lan can gây thoái hóa descriptor BRIEF).
-
-### 5.4 Chạy kiểm thử tự động và kiểm tra bộ nhớ
+### 5.5. Chạy benchmark đa phiên bản và kiểm thử
 
 ```bash
-# Chạy toàn bộ test (14 suite V0, toàn bộ suite GPU V1–V5, 15 suite Python) trên Colab T4
+# Chạy benchmark V0-V5 trên cả 3 địa điểm chuẩn và cặp challenge
+python3 scripts/run_benchmark.py --stitch build/stitch --dataset dataset --runs 5 --out results/bench --versions 0 1 2 3 4 5 --include-challenge
+
+# Vẽ biểu đồ từ kết quả benchmark
+python3 scripts/plot_benchmark.py --summary results/bench/v0/summary.csv --speedup results/bench/speedup.csv --out results/bench/plots
+
+# Chạy toàn bộ bộ kiểm thử tự động trên Colab Tesla T4
 python3 tests/run_tests.py --compiler nvcc --require-t4
 
-# Chỉ chạy kiểm thử Python hoặc V0 trên máy không có GPU
-python3 tests/run_tests.py --group python
-python3 tests/run_tests.py --compiler g++ --group v0
-
-# Kiểm tra an toàn bộ nhớ (0 lỗi, 0 byte rò rỉ) trên Colab T4
+# Kiểm tra lỗi truy cập và rò rỉ bộ nhớ GPU
 compute-sanitizer --tool memcheck --leak-check full --error-exitcode 99 \
-  ./build/stitch dataset/site1/small_left.jpg dataset/site1/small_right.jpg build/memcheck.png --version 4 --runs 1
+  ./build/stitch dataset/site1/small_left.jpg dataset/site1/small_right.jpg build/memcheck.png --version 5 --runs 1
 ```
 
-### 5.5 Chạy benchmark đa phiên bản và vẽ biểu đồ
+## 6. Kết quả mong đợi
 
-```bash
-python3 scripts/run_benchmark.py --stitch build/stitch --dataset dataset --out-dir results/bench --versions 0 1 2 3 4 5 --include-challenge
-python3 scripts/plot_benchmark.py --input-dir results/bench --out-dir results/bench/plots
-```
-
-## 6. Cấu trúc thư mục
-
-| Đường dẫn | Ý nghĩa |
-|---|---|
-| `README.md` | Tài liệu tổng quan, hướng dẫn cài đặt, biên dịch, chạy mẫu và kiểm thử |
-| `Group16_Final.ipynb` | Notebook báo cáo cuối kỳ đầy đủ 10 mục theo đề bài (chạy `Run all` trên Colab T4) |
-| `src/` | Toàn bộ mã nguồn C/C++/CUDA (`common/`, `v0/` đến `v5/`, `main.cu`, `versions.h`) — xem [src/README.md](src/README.md) |
-| `tests/` | Bộ kiểm thử tự động C++/CUDA/Python và runner thống nhất (`run_tests.py`) — xem [tests/README.md](tests/README.md) |
-| `scripts/` | Công cụ build (`build.py`), tải dataset, benchmark đa phiên bản, profiling Nsight và kiểm chứng CLI — xem [scripts/README.md](scripts/README.md) |
-| `experiments/` | Các notebook kiểm chứng, benchmark/profiling theo giai đoạn P5–P10 và lưu trữ giữa kỳ — xem [experiments/README.md](experiments/README.md) |
-| `slides/` | Mã nguồn slide thuyết trình LaTeX Beamer (`project.tex`, `performance.tex`) và kịch bản video |
-| `docs/` | Kế hoạch, bảng công việc, contract (`interface.md`), dataset, nhật ký APOD, thiết kế 6 stage và báo cáo thực nghiệm — xem [docs/README.md](docs/README.md) |
-| `AGENTS_TEMPLATE.md` | Khuôn mẫu quy tắc làm việc dùng chung cho thành viên |
+- Ảnh đầu ra: file panorama định dạng `.png`, `.jpg` hoặc `.jpeg` tại đường dẫn `<output_image>`. Trên tất cả 9 cấu hình chuẩn (`site1`–`site3`, cỡ `small`/`medium`/`large`) và `challenge/small`, các bản GPU `V1`–`V5` tạo khung canvas và pixel khớp hoàn toàn với `V0` (`Max RGB error = 0`).
+- Bảng CSV đo thời gian trên `stdout`: gồm dòng tiêu đề, `N` dòng cho từng lượt chạy (`1..N`) và 2 dòng tổng hợp `Average`, `Minimum` (đơn vị ms):
+  - `V0`: `Run_Index,S1_ms,S2_ms,S3_ms,S4_ms,S5_ms,S6_ms,Total_ms`
+  - `V1`, `V3`, `V4`, `V5`: `Run_Index,S1_V<k>_ms,S2_V<k>_ms,S3_V<k>_ms,S4_V<k>_ms,S5_V<k>_ms,S6_V<k>_ms,Total_ms,H2D_ms,D2H_ms,Total_Kernel_ms`
+  - `V2`: `Run_Index,S1_ms,S2_ms,S3_ms,S4_ms,S5_ms,S6_ms,H2D_ms,D2H_ms,Total_Kernel_ms,Total_ms`
+- Log chẩn đoán trên `stderr` (khi bật `--debug`): hiển thị tên GPU (`GPU=Tesla T4`), cấu hình tham số, số keypoint ở `S2`/`S3`, số match ở `S4`, thống kê RANSAC và ma trận `H(B->A)` ở `S5`, kích thước canvas và offset ở `S6`.
+- Hành vi ca thất bại: trên `challenge/medium` và `challenge/large`, mọi phiên bản `V0`–`V5` đều thoát khác 0 với thông báo `Error: [NumericalFailure]` ở `S6` do hoa văn lặp làm ma trận homography suy biến.
 
 ## 7. Tài nguyên và Video thuyết trình
 
-- **Bộ ảnh Dataset cuối kỳ chính thức:** [dataset/ trên Google Drive](https://drive.google.com/drive/folders/1HOvnly1k1QHOsV17qLzSAG4ihszNzCqO?usp=sharing) (chi tiết cấu hình ở [docs/dataset.md](docs/dataset.md)).
-- **Kho lưu trữ kết quả thực nghiệm (CSV, biểu đồ, trace `nsys`/`ncu`):** [CSC14120_Group16_Results trên Google Drive](https://drive.google.com/drive/folders/1uJ-4_kgVONvIt5NQIPzdEWTIPrg8Sue1?usp=sharing) (quy ước tại [docs/results-guide.md](docs/results-guide.md)).
-- **Video thuyết trình chính thức:** [Xem video Nhóm 16 trên YouTube](https://youtu.be/aFoBHbDtQTc). Nhóm đã chốt bản biên tập cuối; trước khi nộp cần xác nhận chế độ Unlisted và mở được khi không đăng nhập.
+- Bộ dữ liệu cuối kỳ (`dataset_final` trên Google Drive): https://drive.google.com/drive/folders/1_J_q5q-K1g7ZNnczTWvXBzwpOsof9ghL
+- Video thuyết trình Nhóm 16 (YouTube, Unlisted): https://youtu.be/aFoBHbDtQTc

@@ -745,6 +745,71 @@ def v3_live_profiling_markdown(profiling):
     return "\n\n".join(parts)
 
 
+def v3_s6_bottleneck_markdown(profiling):
+    """Default Markdown live NSYS + NCU bottleneck evidence for V3 S6 on site2/large."""
+    parts = []
+    n3 = profiling.get("nsys", {}).get("v3_site2_large")
+    if n3 and n3.get("status") == "ok":
+        s3 = n3["s6"]
+        parts.append(markdown_table(
+            ["Cấu hình (NSYS · V3 · S6)", "cudaMemsetAsync (ms)", "copy_a_kernel (ms)", "gather_b_kernel (ms)", "Tổng 3 lượt S6 (ms)"],
+            [["site2/large", fmt(s3["clear_ms"], 3), fmt(s3["copy_a_ms"], 3), fmt(s3["gather_b_ms"], 3), fmt(s3["v3_sum_ms"], 3)]],
+        ))
+    else:
+        parts.append("*NSYS S6 của V3 trên site2/large chưa sẵn sàng trong môi trường này.*")
+
+    c_copy = profiling.get("ncu", {}).get("v3_s6_copy_a")
+    c_gather = profiling.get("ncu", {}).get("v3_s6_gather_b")
+    if c_copy and c_gather and c_copy.get("status") == "ok" and c_gather.get("status") == "ok":
+        rows = []
+        for tag, rec in (("V3 · copy_a_kernel", c_copy), ("V3 · gather_b_kernel", c_gather)):
+            k = _first_ncu_kernel(rec)
+            rows.append([
+                tag,
+                _metric(k, ("Achieved Occupancy",), 2, "%"),
+                _metric(k, ("Registers Per Thread",), 0),
+                _metric(k, ("lts__t_sector_hit_rate.pct", "L2 Hit Rate"), 2, "%"),
+                fmt(_bytes_mb(k, ("dram__bytes_read.sum",))),
+                fmt(_bytes_mb(k, ("dram__bytes_write.sum",))),
+            ])
+        parts.append(markdown_table(
+            ["Kernel S6 của V3 (NCU · site2/large)", "Achieved occupancy", "Reg/thread", "L2 Hit Rate", "DRAM đọc (MB)", "DRAM ghi (MB)"],
+            rows,
+        ))
+    elif c_gather:
+        parts.append(f"*NCU S6 của V3 chưa thu được: {c_gather.get('reason', 'không khả dụng')}*")
+    return "\n\n".join(parts)
+
+
+def v4_pres4_bottleneck_markdown(profiling):
+    """Default Markdown live NSYS bottleneck evidence for V4 Pre-S4 serialization and S2 bitonic sort."""
+    nsys_map = profiling.get("nsys", {})
+    rows = []
+    for site in ("site1", "site2", "site3"):
+        rec = nsys_map.get(f"v4_{site}_large")
+        if not rec or rec.get("status") != "ok":
+            continue
+        p = rec["pres4"]
+        bitonic = _find_kernel_row(rec, "bitonic_step_kernel")
+        b_launches = str(bitonic["launches"]) if bitonic else "—"
+        b_ms = fmt(bitonic["total_ms"], 3) if bitonic else "—"
+        rows.append([
+            f"{site}/large",
+            fmt(p["h2d_to_s4_ms"], 3),
+            str(p["active_streams"]),
+            f"{p['overlap_pct']:.1f}%",
+            b_launches,
+            b_ms,
+            fmt(p["peak_vram_mib"], 2),
+        ])
+    if rows:
+        return markdown_table(
+            ["Cấu hình (NSYS · V4)", "H2D → S4 (ms)", "Stream Pre-S4", "Chồng lấn", "Số launch bitonic_step", "Thời gian bitonic_step (ms)", "Peak VRAM (MiB)"],
+            rows,
+        )
+    return "*NSYS Pre-S4 của V4 chưa sẵn sàng trong môi trường này.*"
+
+
 def v4_live_profiling_markdown(profiling):
     """Default Markdown live NSYS + NCU S6 comparison V3 -> V4 on site2/large."""
     parts = []

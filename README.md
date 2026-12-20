@@ -1,4 +1,4 @@
-<!-- Authors: Nguyen Ho Anh Tuan (23120185). External source: none. -->
+<!-- Authors: Nguyen Ho Anh Tuan (23120185), Tran Huu Kim Thanh (23120166). External source: none. -->
 
 # CSC14120 - Ghép ảnh Panorama song song trên GPU (Nhóm 16)
 
@@ -59,7 +59,7 @@ Số liệu đo thời gian, speedup và kết quả profiling Nsight chi tiết
 - Phần cứng đích: GPU NVIDIA Tesla T4 (16 GB GDDR6, Compute Capability 7.5, kiến trúc `sm_75`) trên Google Colab. Chương trình cũng chạy được trên các GPU NVIDIA hỗ trợ `sm_75` trở lên khi điều chỉnh cờ `-arch`.
 - Trình biên dịch: `nvcc` (CUDA Toolkit 12.x hoặc 13.x) cho bản đầy đủ `V0`–`V5`; `g++` (hỗ trợ C++11) nếu chỉ biên dịch và kiểm thử `V0` trên CPU.
 - Thư viện C/C++/CUDA: chỉ sử dụng thư viện chuẩn C/C++, `stb_image.h` và `stb_image_write.h` (đi kèm trong `src/common/`), CUDA Runtime API, intrinsics phần cứng và NVTX v3 (liên kết `-ldl` trên Linux). Không sử dụng `Thrust`, `CUB`, `cuBLAS`, `cuSOLVER` hay `NPP`.
-- Python (tùy chọn cho các script hỗ trợ và notebook): Python 3.10+ cùng `numpy`, `matplotlib`, `Pillow` (đã có sẵn trên Google Colab).
+- Python (tùy chọn cho các script hỗ trợ và notebook): Python 3.11+ cùng `numpy`, `matplotlib`, `Pillow` (đã có sẵn trên Google Colab). Script profiling dùng `hashlib.file_digest` nên cần Python 3.11 trở lên.
 - Công cụ kiểm tra và profiling trên Colab T4: `compute-sanitizer`, `nsys` (Nsight Systems) và `ncu` (Nsight Compute).
 
 ## 5. Hướng dẫn cài đặt, biên dịch và chạy
@@ -119,7 +119,7 @@ Cú pháp chung:
 ./build/stitch <left_image> <right_image> <output_image> --version <0|1|2|3|4|5> [--runs N] [--debug] [--v5-schedule sequential|dual] [--v5-detail-csv path]
 ```
 
-Mặc định `--runs` là `5`. Chương trình luôn chạy warm-up không tính giờ (1 lượt cho `V0`, 4 lượt cho `V1`–`V5`) trước khi đo `N` lượt chính thức, và không tính thời gian đọc/ghi ảnh đĩa vào thời gian pipeline. Bảng thời gian CSV được in ra `stdout`; thông tin chẩn đoán (khi bật `--debug`) được in ra `stderr`.
+Mặc định `--runs` là `5`. Chương trình luôn chạy warm-up không tính giờ (1 lượt cho `V0`; với `V1`–`V5` chạy ít nhất 4 lượt và lặp tiếp đến khi đủ 300 ms, tối đa 32 lượt) trước khi đo `N` lượt chính thức, và không tính thời gian đọc/ghi ảnh đĩa vào thời gian pipeline. Bảng thời gian CSV được in ra `stdout`; thông tin chẩn đoán (khi bật `--debug`) được in ra `stderr`.
 
 Ví dụ chạy ghép cặp `site1/large` với `V0`, `V4` và `V5`:
 

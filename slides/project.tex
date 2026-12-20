@@ -1,4 +1,4 @@
-% Authors: Nguyen Ho Anh Tuan (23120185), Le Thuong De (23120232), Le Ha Thanh Chuong (23120195). External source: none.
+% Authors: Nguyen Ho Anh Tuan (23120185), Le Thuong De (23120232), Le Ha Thanh Chuong (23120195), Tran Huu Kim Thanh (23120166). External source: none.
 \documentclass[aspectratio=169]{beamer}
 \usepackage[utf8]{inputenc}
 \usepackage[T5]{fontenc}
@@ -206,7 +206,7 @@ A & B & Pixel đầu ra \\
 
 \begin{frame}{Tối ưu V5: xử lý song song bằng hai CUDA stream}
 \small
-Trong phép đo riêng trên V4 với \texttt{site2/large}, từ lúc bắt đầu chép ảnh lên GPU đến khi sẵn sàng ghép cặp mất 21,44\% tổng thời gian. Trong đoạn này, hai ảnh có thể xử lý độc lập.
+Trong trace NSYS của V4 trên ba cấu hình \texttt{large}, đoạn từ lúc bắt đầu chép ảnh lên GPU đến khi sẵn sàng ghép cặp kéo dài 11,4--14,6 ms và chạy trên một stream. Trong đoạn này, hai ảnh có thể xử lý độc lập.
 \medskip
 \begin{center}
 \begin{tikzpicture}[>=Stealth,font=\small,
